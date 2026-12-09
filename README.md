@@ -25,6 +25,11 @@ If this repo is made private, add a read-only fine-grained token (Contents: Read
 define('BSOERP_GITHUB_TOKEN', 'github_pat_...');
 ```
 
+## After every release (standing rule)
+Also upload the new release ZIP to the Google Drive folder **Print**:
+https://drive.google.com/drive/folders/1lt3VXJQDLyKl0xHKZf7DzgTIYlPwjGxN
+File name: `bizskill-operations-erp-vX.Y.Z.zip` (the ZIP attached to GitHub Release `vX.Y.Z`).
+
 ## Rollback
 Restore the previous code, give it a **higher** version number (e.g. 2.10.103), push.
 Or download an older Release ZIP and upload it in WordPress (Plugins → Add Plugin → Upload → Replace current).
