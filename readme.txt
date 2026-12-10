@@ -1,3 +1,4 @@
+* v2.10.131: Hide Work Order Types from the Master navigation while retaining work order type data for ERP forms.
 * v2.10.130: Fix Master search and filters so submitting a query keeps the selected Master page instead of returning to Dashboard.
 * v2.10.129: Fix search on Complaints & Repairs Pending and Master lists so it filters by reference, customer, mobile, and remarks.
 * v2.10.128: Make Add and Update Complaint / Repairing forms compact with reduced spacing, shorter controls, textareas, upload areas and summary.
