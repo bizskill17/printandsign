@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BizSkill Operations ERP
  * Description: Complete operations ERP for masters, tasks, enquiries, recce, designs, quotations, orders, production, deliveries, purchase orders and GRN.
- * Version: 2.10.129
+ * Version: 2.10.130
  * Update URI: https://github.com/bizskill17/printandsign
  * Author: BizSkill
  * Text Domain: bizskill-operations-erp
@@ -28,7 +28,7 @@ if (is_file(__DIR__.'/lib/plugin-update-checker/plugin-update-checker.php')) {
 require_once __DIR__.'/includes/complaints.php';
 final class BSOERP_Complete {
  use BSOERP_Complaints;
- const VERSION='2.10.129'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
+ const VERSION='2.10.130'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
  private static $i; private $current_type=''; private $current_record_id=0;
  static function instance(){ return self::$i ?: (self::$i=new self()); }
  function __construct(){
@@ -1608,7 +1608,7 @@ JS;
   $show_listing_add=(($module!=='orders') || in_array($v,$order_add_header_views,true)) && !in_array($v,$production_add_header_views,true);
   $listing_head_actions=($module==='master'||in_array($v,$production_add_header_views,true))?'':'<a class="btn mobile-excel" href="'.esc_url($export_url).'">⇩ Excel</a>'.($show_listing_add?'<a class="btn primary" href="'.esc_url($add).'">＋ Add '.esc_html($add_label).'</a>':'');
   echo'<div class="panel listing-panel'.($module==='master'?' master-listing-panel':'').'"><div class="panel-head"><div><h2>'.esc_html($this->flat()[$v]).'</h2></div><div class="head-actions">'.$listing_head_actions.'</div></div>';
-  echo'<form class="toolbar master-toolbar" method="get"><label><span>Search</span><input type="search" name="s" value="'.esc_attr($s).'" aria-label="Search" data-auto-search="1"></label>';
+  echo'<form class="toolbar master-toolbar" method="get"><input type="hidden" name="erp_view" value="'.esc_attr($v).'"><label><span>Search</span><input type="search" name="s" value="'.esc_attr($s).'" aria-label="Search" data-auto-search="1"></label>';
   if($module==='orders'){
    echo'<label><span>Customer</span><select class="erp-searchable" name="customer"><option value="0">All Customers</option>';foreach($this->master_options('customers')as$o)echo'<option value="'.$o->id.'" '.selected($customer,$o->id,false).'>'.esc_html($o->title).'</option>';echo'</select></label>';
    echo'<label><span>Date From</span><input type="date" name="date_from" value="'.esc_attr($date_from).'"></label><label><span>Date To</span><input type="date" name="date_to" value="'.esc_attr($date_to).'"></label>';
