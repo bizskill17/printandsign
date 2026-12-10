@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BizSkill Operations ERP
  * Description: Complete operations ERP for masters, tasks, enquiries, recce, designs, quotations, orders, production, deliveries, purchase orders and GRN.
- * Version: 2.10.139
+ * Version: 2.10.140
  * Update URI: https://github.com/bizskill17/printandsign
  * Author: BizSkill
  * Text Domain: bizskill-operations-erp
@@ -28,7 +28,7 @@ if (is_file(__DIR__.'/lib/plugin-update-checker/plugin-update-checker.php')) {
 require_once __DIR__.'/includes/complaints.php';
 final class BSOERP_Complete {
  use BSOERP_Complaints;
- const VERSION='2.10.139'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
+ const VERSION='2.10.140'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
  private static $i; private $current_type=''; private $current_record_id=0;
  static function instance(){ return self::$i ?: (self::$i=new self()); }
  function __construct(){
@@ -39,6 +39,7 @@ final class BSOERP_Complete {
   register_deactivation_hook(__FILE__,[__CLASS__,'deactivate']);
   add_filter('cron_schedules',[$this,'cron_schedules']); add_action('bsoerp_daily_activity_cron',[$this,'daily_activity_cron']); add_action('bsoerp_backup_cron',[$this,'backup_cron']);
   add_action('init',[$this,'maybe_upgrade'],1); add_action('init',[$this,'daily_activity_request_fallback'],20); add_action('init',[$this,'shortcodes']); add_action('wp_enqueue_scripts',[$this,'assets']); add_action('wp_footer',[$this,'footer_cleanup'],99);
+  add_filter('wp_redirect',[$this,'return_action_notice_to_origin'],10,2);
   add_action('template_redirect',[$this,'disable_erp_cache'],0); add_action('template_redirect',[$this,'normalize_search_query'],1);
   add_filter('template_include',[$this,'template']); add_filter('body_class',[$this,'body_class']); add_filter('show_admin_bar','__return_false');
   add_filter('upload_mimes',[$this,'recce_upload_mimes']);
@@ -69,6 +70,17 @@ final class BSOERP_Complete {
  static function deactivate(){$ts=wp_next_scheduled('bsoerp_daily_activity_cron');if($ts)wp_unschedule_event($ts,'bsoerp_daily_activity_cron');$bt=wp_next_scheduled('bsoerp_backup_cron');if($bt)wp_unschedule_event($bt,'bsoerp_backup_cron');}
  function ensure_daily_activity_cron(){ $next=wp_next_scheduled('bsoerp_daily_activity_cron'); if(!$next){wp_schedule_event(time()+60,'bsoerp_five_minutes','bsoerp_daily_activity_cron');return;} $schedule=wp_get_schedule('bsoerp_daily_activity_cron'); if($schedule!=='bsoerp_five_minutes'){wp_unschedule_event($next,'bsoerp_daily_activity_cron');wp_schedule_event(time()+60,'bsoerp_five_minutes','bsoerp_daily_activity_cron');} } function ensure_backup_cron(){ $next=wp_next_scheduled('bsoerp_backup_cron'); if(!$next){wp_schedule_event(time()+90,'bsoerp_five_minutes','bsoerp_backup_cron');return;} $schedule=wp_get_schedule('bsoerp_backup_cron'); if($schedule!=='bsoerp_five_minutes'){wp_unschedule_event($next,'bsoerp_backup_cron');wp_schedule_event(time()+90,'bsoerp_five_minutes','bsoerp_backup_cron');} } function daily_activity_request_fallback(){ if(get_transient('bsoerp_daily_activity_request_lock'))return; set_transient('bsoerp_daily_activity_request_lock','1',60); $this->ensure_daily_activity_cron(); $this->ensure_backup_cron(); $this->daily_activity_cron(); $this->backup_cron(); }
  function normalize_search_query(){if(isset($_GET['erp_search'])){$_GET['s']=sanitize_text_field(wp_unslash($_GET['erp_search']));unset($_GET['erp_search']);}}
+ function return_action_notice_to_origin($location,$status){
+  if(strtoupper($_SERVER['REQUEST_METHOD']??'')!=='GET')return$location;
+  $action=sanitize_key($_GET['action']??'');if(strpos($action,'bsoerp_')!==0)return$location;
+  $query=wp_parse_url($location,PHP_URL_QUERY);if(!$query)return$location;parse_str($query,$args);$notice=sanitize_key($args['notice']??'');if(!$notice)return$location;
+  $referer=wp_get_referer();if(!$referer)return$location;$referer=wp_validate_redirect($referer,'');if(!$referer)return$location;
+  $ref_parts=wp_parse_url($referer);$home_parts=wp_parse_url(home_url('/'));if(strcasecmp((string)($ref_parts['host']??''),(string)($home_parts['host']??''))!==0)return$location;
+  $ref_query=[];if(!empty($ref_parts['query']))parse_str($ref_parts['query'],$ref_query);$ref_page=absint($ref_query['page_id']??0);$pages=get_option(self::PAGES,[]);$matched=false;foreach((array)$pages as$page_id){$page_id=absint($page_id);if(!$page_id)continue;$permalink=get_permalink($page_id);$page_path=wp_parse_url($permalink,PHP_URL_PATH);$ref_path=$ref_parts['path']??'/';if(($ref_page&&$ref_page===$page_id)||(!$ref_page&&$page_path&&untrailingslashit($page_path)===untrailingslashit($ref_path)&&untrailingslashit($page_path)!==untrailingslashit($home_parts['path']??'/'))){$matched=true;break;}}
+  if(!$matched)return$location;
+  $referer=remove_query_arg(['notice','_wpnonce','action','id','edit','add_record'],$referer);
+  return add_query_arg('notice',$notice,$referer);
+ }
  function t($name){ global $wpdb; return $wpdb->prefix.'bsoerp_'.$name; }
  function activate(){
   global $wpdb; require_once ABSPATH.'wp-admin/includes/upgrade.php'; $c=$wpdb->get_charset_collate();
@@ -2969,6 +2981,6 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
   wp_safe_redirect(add_query_arg('notice','saved',$this->url('settings')));exit;
  }
  function tool($v){if(!current_user_can('manage_options')){echo'<div class="notice">Administrator access is required.</div>';return;}if(isset($_POST['run'])&&check_admin_referer('bsoerp_tool_'.$v)){$message='';if($v==='rebuild-pages'){$this->create_pages(true);$message='Pages rebuilt successfully.';}elseif($v==='rebuild-database'){$this->activate();$message='Database structure checked and safely upgraded.';}elseif($v==='clear-cache'){wp_cache_flush();$message='WordPress object cache cleared.';}if($message)echo'<div class="notice success">'.esc_html($message).'</div>';}echo'<div class="panel"><div class="panel-head"><div><h2>'.esc_html($this->flat()[$v]).'</h2><p>System administration utility</p></div></div>';if(in_array($v,['rebuild-pages','rebuild-database','clear-cache'])){echo'<form method="post">';wp_nonce_field('bsoerp_tool_'.$v);echo'<button class="btn primary" name="run">'.esc_html($v==='rebuild-pages'?'Rebuild All ERP Pages':($v==='rebuild-database'?'Check and Upgrade Database':'Clear Object Cache')).'</button></form>';}elseif($v==='system-health'){global$wpdb;$tables=0;foreach(['records','line_items','activity','notifications','approvals']as$t)if($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s',$this->t($t)))===$this->t($t))$tables++;echo'<div class="settings-grid"><div><b>Plugin</b><span>'.self::VERSION.'</span></div><div><b>PHP</b><span>'.PHP_VERSION.'</span></div><div><b>WordPress</b><span>'.get_bloginfo('version').'</span></div><div><b>Database Tables</b><span>'.$tables.'/4 available</span></div><div><b>Timezone</b><span>'.esc_html(wp_timezone_string()).'</span></div><div><b>ERP Pages</b><span>'.count(get_option(self::PAGES,[])).' registered</span></div></div>';}else echo'<div class="empty"><strong>Use Excel export from each register</strong><span>CSV import requires a finalized column template and is intentionally disabled to prevent incorrect data mapping.</span></div>';echo'</div>';}
- function notice(){$n=sanitize_key($_GET['notice']??'');if($n==='deleted')echo'<div class="notice success">Record deleted successfully.</div>';elseif($n==='canceled')echo'<div class="notice success">Order canceled successfully.</div>';elseif($n==='work_order_canceled')echo'<div class="notice success">Work Order canceled successfully.</div>';elseif($n==='quotation_canceled')echo'<div class="notice success">Quotation canceled successfully.</div>';}
+ function notice(){$n=sanitize_key($_GET['notice']??'');if($n==='deleted')echo'<div class="notice success">Record deleted successfully.</div>';elseif($n==='canceled')echo'<div class="notice success">Order canceled successfully.</div>';elseif($n==='work_order_canceled')echo'<div class="notice success">Work Order canceled successfully.</div>';elseif($n==='quotation_canceled')echo'<div class="notice success">Quotation canceled successfully.</div>';elseif($n==='po_canceled')echo'<div class="notice success">Purchase Order canceled successfully.</div>';}
 }
 BSOERP_Complete::instance();
