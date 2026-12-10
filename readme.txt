@@ -1,3 +1,4 @@
+* v2.10.129: Fix search on Complaints & Repairs Pending and Master lists so it filters by reference, customer, mobile, and remarks.
 * v2.10.128: Make Add and Update Complaint / Repairing forms compact with reduced spacing, shorter controls, textareas, upload areas and summary.
 * v2.10.127: Hide the complaint reference ID from the Update form summary.
 * v2.10.126: Apply approved Complaint / Repairing Update form with compact summary, two-column status/user row and full-width document upload; remove history from the form while retaining Update Log and details history.
