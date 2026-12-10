@@ -1,3 +1,4 @@
+* v2.10.140: Return ERP action notices to the originating ERP view instead of a missing cancellation page.
 * v2.10.139: Saving an Approved quotation automatically creates its Order; show a small explanatory note below the approval buttons.
 * v2.10.137: Client Approval shows a red Auto Create Order action when Approved is selected; Orders are created only when this action is clicked.
 * v2.10.136: Preserve page_id and erp_view on every ERP GET filter form so submitting any filter stays on the current view.
