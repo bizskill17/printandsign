@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BizSkill Operations ERP
  * Description: Complete operations ERP for masters, tasks, enquiries, recce, designs, quotations, orders, production, deliveries, purchase orders and GRN.
- * Version: 2.10.130
+ * Version: 2.10.131
  * Update URI: https://github.com/bizskill17/printandsign
  * Author: BizSkill
  * Text Domain: bizskill-operations-erp
@@ -28,7 +28,7 @@ if (is_file(__DIR__.'/lib/plugin-update-checker/plugin-update-checker.php')) {
 require_once __DIR__.'/includes/complaints.php';
 final class BSOERP_Complete {
  use BSOERP_Complaints;
- const VERSION='2.10.130'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
+ const VERSION='2.10.131'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
  private static $i; private $current_type=''; private $current_record_id=0;
  static function instance(){ return self::$i ?: (self::$i=new self()); }
  function __construct(){
@@ -318,7 +318,7 @@ final class BSOERP_Complete {
  function admin_rebuild(){ if(isset($_POST['go'])&&check_admin_referer('bsoerp_rebuild')){$this->create_pages(true);echo '<div class="notice notice-success"><p>Pages rebuilt.</p></div>';} echo '<div class="wrap"><h1>Rebuild Pages</h1><form method="post">';wp_nonce_field('bsoerp_rebuild');submit_button('Rebuild Pages','primary','go');echo '</form></div>'; }
  function menu(){ return [
   'dashboard'=>['Dashboard',[]],
-  'master'=>['Master',['customers'=>'Customers','customer-categories'=>'Customer Categories','lead-sources'=>'Sources','items'=>'Items','item-categories'=>'Item Categories','work-order-types'=>'Work Order Types','users'=>'Users','user-designations'=>'User Designations','departments'=>'Department','vendors'=>'Vendor Master','transporters-courier'=>'Transporters/Courier','vehicles'=>'Vehicles','uoms'=>'UOM']],
+  'master'=>['Master',['customers'=>'Customers','customer-categories'=>'Customer Categories','lead-sources'=>'Sources','items'=>'Items','item-categories'=>'Item Categories','users'=>'Users','user-designations'=>'User Designations','departments'=>'Department','vendors'=>'Vendor Master','transporters-courier'=>'Transporters/Courier','vehicles'=>'Vehicles','uoms'=>'UOM']],
   'tasks'=>['Delegation',['add-task'=>'Add Task','tasks-in-progress'=>'Pending Tasks','tasks-master'=>'Tasks Master','task-update-log'=>'Task Update Log','completed-tasks'=>'Completed Tasks','canceled-tasks'=>'Canceled Tasks']],
   'timesheet'=>['Time Sheet',['daily-activity'=>'Daily Activity']],
   'leads'=>['Enquiry Capture Sheet',['add-lead'=>'Add Enquiry','leads-in-progress'=>'Pending Enquiries','leads-master'=>'Enquiries Master']],
