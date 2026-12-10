@@ -1,3 +1,4 @@
+* v2.10.136: Preserve page_id and erp_view on every ERP GET filter form so submitting any filter stays on the current view.
 * v2.10.135: Dashboard now separates Pending Designs from Pending Client Approval, with independent counts and designer charts linked to each queue.
 * v2.10.134: Preserve user-entered line breaks in Daily Activity PDF and continue wrapping long activity lines.
 * v2.10.133: Preserve the current Delegation view when applying Due Date filters, preventing filter submissions from returning to Dashboard.
