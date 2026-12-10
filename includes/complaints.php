@@ -121,7 +121,7 @@ trait BSOERP_Complaints {
   foreach(['type'=>'type','priority'=>'priority'] as $key=>$meta_key){$value=sanitize_text_field(wp_unslash($_GET[$key]??''));if($value){$where[]='r.meta LIKE %s';$args[]='%'.$wpdb->esc_like('"'.$meta_key.'":"'.$value.'"').'%';}}
   if($view==='complaints-master'&&!empty($_GET['status'])){$where[]='r.status=%s';$args[]=sanitize_text_field(wp_unslash($_GET['status']));}
   foreach(['date_from'=>'>=','date_to'=>'<='] as $key=>$op){$value=sanitize_text_field(wp_unslash($_GET[$key]??''));if(preg_match('/^\d{4}-\d{2}-\d{2}$/',$value)){$where[]="r.record_date $op %s";$args[]=$value;}}
-  $search=sanitize_text_field(wp_unslash($_GET['s']??''));if($search!==''){$like='%'.$wpdb->esc_like($search).'%';$where[]='(r.reference_no LIKE %s OR r.notes LIKE %s OR c.title LIKE %s OR r.meta LIKE %s)';array_push($args,$like,$like,$like,$like);}
+  $search=sanitize_text_field(wp_unslash($_GET['erp_search']??$_GET['s']??''));if($search!==''){$like='%'.$wpdb->esc_like($search).'%';$where[]='(r.reference_no LIKE %s OR r.notes LIKE %s OR c.title LIKE %s OR r.meta LIKE %s)';array_push($args,$like,$like,$like,$like);}
   $base="FROM {$this->t('records')} r LEFT JOIN {$this->t('records')} c ON c.id=r.customer_id WHERE ".implode(' AND ',$where);$total=(int)$wpdb->get_var($args?$wpdb->prepare("SELECT COUNT(*) $base",$args):"SELECT COUNT(*) $base");$per=$this->pagination_size();$page=min(max(1,absint($_GET['pg']??1)),max(1,(int)ceil($total/$per)));$off=($page-1)*$per;
   $sql="SELECT r.*,c.title AS customer_name $base ORDER BY r.id DESC LIMIT $per OFFSET $off";$rows=$wpdb->get_results($args?$wpdb->prepare($sql,$args):$sql);
   // Fetch the newest update for each visible complaint in one query.
