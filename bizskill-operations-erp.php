@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BizSkill Operations ERP
  * Description: Complete operations ERP for masters, tasks, enquiries, recce, designs, quotations, orders, production, deliveries, purchase orders and GRN.
- * Version: 2.10.131
+ * Version: 2.10.132
  * Update URI: https://github.com/bizskill17/printandsign
  * Author: BizSkill
  * Text Domain: bizskill-operations-erp
@@ -28,7 +28,7 @@ if (is_file(__DIR__.'/lib/plugin-update-checker/plugin-update-checker.php')) {
 require_once __DIR__.'/includes/complaints.php';
 final class BSOERP_Complete {
  use BSOERP_Complaints;
- const VERSION='2.10.131'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
+ const VERSION='2.10.132'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
  private static $i; private $current_type=''; private $current_record_id=0;
  static function instance(){ return self::$i ?: (self::$i=new self()); }
  function __construct(){
@@ -145,6 +145,7 @@ final class BSOERP_Complete {
    activity_date DATE NOT NULL,
    user_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
    activity LONGTEXT NOT NULL,
+   time_minutes INT UNSIGNED NOT NULL DEFAULT 0,
    created_by BIGINT UNSIGNED DEFAULT 0,
    created_at DATETIME NOT NULL,
    updated_by BIGINT UNSIGNED DEFAULT 0,
@@ -2518,7 +2519,8 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
   if(!preg_match('/^\d{4}-\d{2}-\d{2}$/',$date))$date=$today;
   $user_id=$is_admin?absint($_POST['user_id']??0):$this->timesheet_current_user_id();if(!$user_id||!$this->task_user_display_name($user_id))wp_die('Name is required.');
   $activity=sanitize_textarea_field(wp_unslash($_POST['activity_text']??''));if(trim($activity)==='')wp_die('Activity is required.');
-  $now_utc=gmdate('Y-m-d H:i:s');$data=['activity_date'=>$date,'user_id'=>$user_id,'activity'=>$activity,'updated_by'=>(int)get_current_user_id(),'updated_at'=>$now_utc];
+  $minutes_raw=wp_unslash($_POST['time_minutes']??'');if(!preg_match('/^[1-9][0-9]*$/',(string)$minutes_raw))wp_die('Time Spent (Minutes) must be a whole number greater than 0.');$time_minutes=absint($minutes_raw);if(!$time_minutes)wp_die('Time Spent (Minutes) must be a whole number greater than 0.');
+  $now_utc=gmdate('Y-m-d H:i:s');$data=['activity_date'=>$date,'user_id'=>$user_id,'activity'=>$activity,'time_minutes'=>$time_minutes,'updated_by'=>(int)get_current_user_id(),'updated_at'=>$now_utc];
   if($existing)$ok=$wpdb->update($this->t('timesheet_entries'),$data,['id'=>$id]);else{$data['created_by']=(int)get_current_user_id();$data['created_at']=$now_utc;$ok=$wpdb->insert($this->t('timesheet_entries'),$data);}if($ok===false)wp_die('Unable to save Daily Activity.');
   wp_safe_redirect(add_query_arg('notice','saved',$this->url('daily-activity')));exit;
  }
@@ -2528,12 +2530,12 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
  function timesheet_daily_activity_view(){
   global$wpdb;$is_admin=$this->is_timesheet_admin();$current_mid=$this->timesheet_current_user_id();$edit_id=$is_admin?absint($_GET['edit_activity']??0):0;$edit=$edit_id?$wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->t('timesheet_entries')} WHERE id=%d",$edit_id)):null;
   $show_form=$edit||isset($_GET['add_activity']);
-  $ist=new DateTimeZone('Asia/Kolkata');$today=wp_date('Y-m-d',null,$ist);$form_date=$edit?$edit->activity_date:$today;$form_user=$edit?(int)$edit->user_id:($is_admin?0:$current_mid);$form_activity=$edit?(string)$edit->activity:'';
+  $ist=new DateTimeZone('Asia/Kolkata');$today=wp_date('Y-m-d',null,$ist);$form_date=$edit?$edit->activity_date:$today;$form_user=$edit?(int)$edit->user_id:($is_admin?0:$current_mid);$form_activity=$edit?(string)$edit->activity:'';$form_minutes=$edit&&isset($edit->time_minutes)&&(int)$edit->time_minutes>0?(int)$edit->time_minutes:'';
   if($show_form){
    echo'<div class="panel form-panel timesheet-form-panel"><div class="panel-head"><div><h2>'.($edit?'Edit Activity':'Add Activity').'</h2></div></div><form class="erp-form" method="post" action="'.esc_url(admin_url('admin-post.php')).'">';wp_nonce_field('bsoerp_timesheet_activity','nonce');echo'<input type="hidden" name="action" value="bsoerp_save_timesheet_activity"><input type="hidden" name="activity_id" value="'.(int)$edit_id.'"><div class="form-grid">';
    if($is_admin)echo'<label><span>Date *</span><input type="date" name="activity_date" value="'.esc_attr($form_date).'" required></label>';else echo'<label><span>Date</span><input type="text" value="'.esc_attr(date_i18n('d/m/Y',strtotime($form_date))).'" readonly class="erp-readonly"><input type="hidden" name="activity_date" value="'.esc_attr($form_date).'"></label>';
    if($is_admin){echo'<label><span>Name *</span><select class="erp-searchable" name="user_id" required><option value="0">Select User</option>';foreach($this->master_options('users')as$o)echo'<option value="'.(int)$o->id.'" '.selected($form_user,$o->id,false).'>'.esc_html($o->title).'</option>';echo'</select></label>';}else{echo'<label><span>Name</span><input type="text" value="'.esc_attr($this->task_user_display_name($current_mid)?:wp_get_current_user()->display_name).'" readonly class="erp-readonly"><input type="hidden" name="user_id" value="'.(int)$current_mid.'"></label>';}
-   echo'<label class="wide"><span>Activity *</span><textarea name="activity_text" rows="4" required>'.esc_textarea($form_activity).'</textarea></label></div><div class="form-actions"><button class="btn primary" type="submit">'.($edit?'Update Activity':'Save Activity').'</button><a class="btn mobile-excel" href="'.esc_url($this->url('daily-activity')).'">Cancel</a></div></form></div><style>.timesheet-form-panel .form-grid{align-items:end}.timesheet-form-panel textarea{min-height:92px}.timesheet-form-panel .wide{grid-column:1/-1}</style>';
+   echo'<label><span>Time Spent (Minutes) *</span><div class="timesheet-minutes-field"><input type="number" name="time_minutes" min="1" step="1" value="'.esc_attr($form_minutes).'" required><span>min</span></div></label><label class="wide"><span>Activity *</span><textarea name="activity_text" rows="4" required>'.esc_textarea($form_activity).'</textarea></label></div><div class="form-actions"><button class="btn primary" type="submit">'.($edit?'Update Activity':'Save Activity').'</button><a class="btn mobile-excel" href="'.esc_url($this->url('daily-activity')).'">Cancel</a></div></form></div><style>.timesheet-form-panel .form-grid{align-items:end}.timesheet-form-panel textarea{min-height:92px}.timesheet-form-panel .wide{grid-column:1/-1}.timesheet-minutes-field{display:flex;align-items:center}.timesheet-minutes-field input{width:100%;min-width:0}.timesheet-minutes-field span{margin-left:-38px;padding-right:12px;color:#667085;pointer-events:none}</style>';
    return;
   }
   $s=sanitize_text_field(wp_unslash($_GET['s']??''));$date_from=sanitize_text_field($_GET['date_from']??'');$date_to=sanitize_text_field($_GET['date_to']??'');$filter_user=$is_admin?absint($_GET['user']??0):$current_mid;$where=['1=1'];$args=[];
@@ -2548,7 +2550,7 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
   if($is_admin){echo'<label><span>Employee</span><select class="erp-searchable" name="user"><option value="0">All Employees</option>';foreach($this->master_options('users')as$o)echo'<option value="'.(int)$o->id.'" '.selected($filter_user,$o->id,false).'>'.esc_html($o->title).'</option>';echo'</select></label>';}
   echo'<div class="timesheet-filter-actions"><button class="btn" type="submit">Filter</button><a class="btn filter-clear" href="'.esc_url($this->url('daily-activity')).'">Clear</a></div></form>';
   if(!$rows){echo'<div class="empty"><strong>No Daily Activity found</strong><span>Saved activities will appear here.</span></div>';}
-  else{echo'<div class="table-wrap"><table class="data"><thead><tr><th>Sl.</th><th>Date &amp; Time</th><th>Name</th><th>Activity</th>'.($is_admin?'<th>Action</th>':'').'</tr></thead><tbody>';foreach($rows as$i=>$r){$time=$this->format_utc_to_ist($r->created_at,'H:i');$dt=date_i18n('d/m/Y',strtotime($r->activity_date)).($time!==''?' '.$time:'');echo'<tr><td>'.($i+1).'</td><td>'.esc_html($dt).'</td><td>'.esc_html($r->user_name?:$this->task_user_display_name($r->user_id)?:'').'</td><td>'.nl2br(esc_html($r->activity)).'</td>';if($is_admin){$edit_url=add_query_arg('edit_activity',(int)$r->id,$this->url('daily-activity'));$del=wp_nonce_url(add_query_arg(['action'=>'bsoerp_delete_timesheet_activity','id'=>(int)$r->id],admin_url('admin-post.php')),'bsoerp_timesheet_delete_'.(int)$r->id);echo'<td class="actions"><a title="Edit" href="'.esc_url($edit_url).'">✎</a><a title="Delete" class="delete" href="'.esc_url($del).'" onclick="return confirm(\'Delete this activity?\')">⌫</a></td>';}echo'</tr>';}echo'</tbody></table></div>';}
+  else{echo'<div class="table-wrap"><table class="data"><thead><tr><th>Sl.</th><th>Date &amp; Time</th><th>Name</th><th>Activity</th><th>Time (Minutes)</th>'.($is_admin?'<th>Action</th>':'').'</tr></thead><tbody>';foreach($rows as$i=>$r){$time=$this->format_utc_to_ist($r->created_at,'H:i');$dt=date_i18n('d/m/Y',strtotime($r->activity_date)).($time!==''?' '.$time:'');echo'<tr><td>'.($i+1).'</td><td>'.esc_html($dt).'</td><td>'.esc_html($r->user_name?:$this->task_user_display_name($r->user_id)?:'').'</td><td>'.nl2br(esc_html($r->activity)).'</td><td>'.((int)($r->time_minutes??0)>0?(int)$r->time_minutes:'').'</td>';if($is_admin){$edit_url=add_query_arg('edit_activity',(int)$r->id,$this->url('daily-activity'));$del=wp_nonce_url(add_query_arg(['action'=>'bsoerp_delete_timesheet_activity','id'=>(int)$r->id],admin_url('admin-post.php')),'bsoerp_timesheet_delete_'.(int)$r->id);echo'<td class="actions"><a title="Edit" href="'.esc_url($edit_url).'">✎</a><a title="Delete" class="delete" href="'.esc_url($del).'" onclick="return confirm(\'Delete this activity?\')">⌫</a></td>';}echo'</tr>';}echo'</tbody></table></div>';}
   echo'</div><style>.timesheet-top-actions{display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px}.timesheet-filter-toolbar{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(150px,.8fr) minmax(150px,.8fr) minmax(180px,1fr) auto;gap:10px;align-items:end;margin-bottom:14px}.timesheet-filter-toolbar label{display:flex;flex-direction:column;gap:6px;font-size:12px}.timesheet-filter-toolbar input,.timesheet-filter-toolbar select,.timesheet-filter-toolbar .erp-search-select-input{height:38px;width:100%;border:1px solid #d0d5dd;border-radius:7px;background:#fff;padding:8px 10px;font:12px Montserrat,Arial,sans-serif}.timesheet-filter-actions{display:flex;gap:8px;align-items:end}.timesheet-filter-actions .btn{height:38px;display:inline-flex;align-items:center}.timesheet-filter-toolbar .erp-search-select{width:100%}@media(max-width:900px){.timesheet-filter-toolbar{grid-template-columns:1fr 1fr}.timesheet-filter-actions{grid-column:1/-1}}@media(max-width:560px){.timesheet-filter-toolbar{grid-template-columns:1fr}.timesheet-filter-actions{grid-column:auto}}</style>';
  }
  function daily_activity_report_rows($date_from='',$date_to='',$user_id=0){
@@ -2562,19 +2564,21 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
    $idx=0;$page_no=1;
    while($idx<count($rows)){
     $c="0 G 0 g 0.7 w\n";if($logo)$c.=$this->pdf_logo_command($logo,$m,760,74,50);$c.=$txt('F2',18,$m+95,795,'Daily Activity Report');$c.=$txt('F1',10,$m+95,775,'Date: '.$range.($page_no>1?' (Continued)':''));
-    $y=735;$dateW=115;$empW=125;$actW=$W-2*$m-$dateW-$empW;$headH=24;
+    $y=735;$dateW=106;$empW=120;$timeW=66;$actW=$W-2*$m-$dateW-$empW-$timeW;$headH=32;
     $c.=$rect($m,$y-$headH,$dateW,$headH,true).$rect($m,$y-$headH,$dateW,$headH,false).$txt('F2',9,$m+5,$y-16,'Date');
     $c.=$rect($m+$dateW,$y-$headH,$empW,$headH,true).$rect($m+$dateW,$y-$headH,$empW,$headH,false).$txt('F2',9,$m+$dateW+5,$y-16,'Employee');
-    $c.=$rect($m+$dateW+$empW,$y-$headH,$actW,$headH,true).$rect($m+$dateW+$empW,$y-$headH,$actW,$headH,false).$txt('F2',9,$m+$dateW+$empW+5,$y-16,'Activity');
+    $c.=$rect($m+$dateW+$empW,$y-$headH,$actW,$headH,true).$rect($m+$dateW+$empW,$y-$headH,$actW,$headH,false).$txt('F2',9,$m+$dateW+$empW+5,$y-20,'Activity');
+    $c.=$rect($m+$dateW+$empW+$actW,$y-$headH,$timeW,$headH,true).$rect($m+$dateW+$empW+$actW,$y-$headH,$timeW,$headH,false).$txt('F2',8,$m+$dateW+$empW+$actW+4,$y-13,'Time').$txt('F2',8,$m+$dateW+$empW+$actW+4,$y-24,'(Minutes)');
     $y-=$headH;$last_user=null;
     for(;$idx<count($rows);$idx++){
      $r=$rows[$idx];$name=$r->user_name?:($this->task_user_display_name((int)$r->user_id)?:'Employee');$dt=date('d/m/Y',strtotime($r->activity_date)).' '.($this->format_utc_to_ist($r->created_at,'H:i')?:'');
-     $act_lines=$wrap($r->activity,46);$name_lines=$wrap($name,22);$rh=max(24,10+max(count($act_lines),count($name_lines))*10);
+     $act_lines=$wrap($r->activity,40);$name_lines=$wrap($name,20);$rh=max(28,10+max(count($act_lines),count($name_lines))*10);
      if($y-$rh<55)break;
      if($last_user!==null&&$last_user!==(int)$r->user_id){$c.="0.82 G 0.5 w ".$m." ".$y." m ".($W-$m)." ".$y." l S\n0 G\n";}
      $c.=$rect($m,$y-$rh,$dateW,$rh,false).$txt('F1',8.5,$m+5,$y-16,$dt);
      $c.=$rect($m+$dateW,$y-$rh,$empW,$rh,false);$yy=$y-15;foreach($name_lines as$li=>$line)$c.=$txt('F1',8.5,$m+$dateW+5,$yy-$li*10,$line);
      $c.=$rect($m+$dateW+$empW,$y-$rh,$actW,$rh,false);$yy=$y-15;foreach($act_lines as$li=>$line)$c.=$txt('F1',8.5,$m+$dateW+$empW+5,$yy-$li*10,$line);
+     $c.=$rect($m+$dateW+$empW+$actW,$y-$rh,$timeW,$rh,false);$minutes=(int)($r->time_minutes??0)>0?(string)(int)$r->time_minutes:'';$c.=$txt('F1',8.5,$m+$dateW+$empW+$actW+5,$y-16,$minutes);
      $y-=$rh;$last_user=(int)$r->user_id;
     }
     $pages[]=$c;$page_no++;
