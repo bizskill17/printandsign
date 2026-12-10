@@ -1,3 +1,4 @@
+* v2.10.133: Preserve the current Delegation view when applying Due Date filters, preventing filter submissions from returning to Dashboard.
 * v2.10.132: Add required Time Spent (Minutes) to Daily Activity and show minutes in the list and wrapped PDF report.
 * v2.10.131: Hide Work Order Types from the Master navigation while retaining work order type data for ERP forms.
 * v2.10.130: Fix Master search and filters so submitting a query keeps the selected Master page instead of returning to Dashboard.
