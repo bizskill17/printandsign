@@ -1803,6 +1803,8 @@ document.addEventListener('click', function(e){
       if(key==='s')key='erp_search';
       params.append(key,value);
     });
+    var route=new URL((form.getAttribute('action')||window.location.href),window.location.href).searchParams;
+    ['page_id','erp_view'].forEach(function(key){if(!params.has(key)&&route.has(key))params.set(key,route.get(key));});
     return params;
   }
   function go(form){
@@ -1814,7 +1816,7 @@ document.addEventListener('click', function(e){
   }
   function clear(form){
     if(!isFilterForm(form))return;
-    var base=baseUrl(form);if(base)window.location.assign(base);
+    var base=baseUrl(form);if(base){var route=new URL((form.getAttribute('action')||window.location.href),window.location.href).searchParams,p=new URLSearchParams();['page_id','erp_view'].forEach(function(k){if(route.has(k))p.set(k,route.get(k));});window.location.assign(base+(p.toString()?'?'+p.toString():''));}
   }
   var timers=new WeakMap();
   function schedule(form,delay){
