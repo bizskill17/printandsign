@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BizSkill Operations ERP
  * Description: Complete operations ERP for masters, tasks, enquiries, recce, designs, quotations, orders, production, deliveries, purchase orders and GRN.
- * Version: 2.10.132
+ * Version: 2.10.133
  * Update URI: https://github.com/bizskill17/printandsign
  * Author: BizSkill
  * Text Domain: bizskill-operations-erp
@@ -28,7 +28,7 @@ if (is_file(__DIR__.'/lib/plugin-update-checker/plugin-update-checker.php')) {
 require_once __DIR__.'/includes/complaints.php';
 final class BSOERP_Complete {
  use BSOERP_Complaints;
- const VERSION='2.10.132'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
+ const VERSION='2.10.133'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
  private static $i; private $current_type=''; private $current_record_id=0;
  static function instance(){ return self::$i ?: (self::$i=new self()); }
  function __construct(){
@@ -1124,7 +1124,7 @@ function line_row($i,$x,$items){
   $export=wp_nonce_url(add_query_arg(array_merge(['action'=>'bsoerp_export','view'=>$v],$filter_args),admin_url('admin-post.php')),'bsoerp_export');
   $pdf=wp_nonce_url(add_query_arg(array_merge(['action'=>'bsoerp_task_pdf','view'=>$v],$filter_args),admin_url('admin-post.php')),'bsoerp_task_pdf');
   echo'<div class="panel listing-panel"><div class="panel-head"><div><h2>'.esc_html($this->flat()[$v]).'</h2></div><div class="head-actions"><a class="btn mobile-excel" href="'.esc_url($export).'">⇩ Excel</a><a class="btn task-pdf" target="_blank" href="'.esc_url($pdf).'">⇩ PDF</a></div></div>';
-  echo'<form class="toolbar master-toolbar task-server-toolbar" data-task-filters="1" method="get">';
+  echo'<form class="toolbar master-toolbar task-server-toolbar" data-task-filters="1" method="get"><input type="hidden" name="erp_view" value="'.esc_attr($v).'">';
   echo'<input type="search" name="s" value="'.esc_attr($search).'" placeholder="Search tasks" data-auto-search="1">';
   echo'<input type="date" name="due_from" value="'.esc_attr($due_from).'" title="Due Date From" aria-label="Due Date From" onchange="this.form.submit()">';
   echo'<input type="date" name="due_to" value="'.esc_attr($due_to).'" title="Due Date To" aria-label="Due Date To" onchange="this.form.submit()">';
