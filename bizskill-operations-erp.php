@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BizSkill Operations ERP
  * Description: Complete operations ERP for masters, tasks, enquiries, recce, designs, quotations, orders, production, deliveries, purchase orders and GRN.
- * Version: 2.10.133
+ * Version: 2.10.134
  * Update URI: https://github.com/bizskill17/printandsign
  * Author: BizSkill
  * Text Domain: bizskill-operations-erp
@@ -28,7 +28,7 @@ if (is_file(__DIR__.'/lib/plugin-update-checker/plugin-update-checker.php')) {
 require_once __DIR__.'/includes/complaints.php';
 final class BSOERP_Complete {
  use BSOERP_Complaints;
- const VERSION='2.10.133'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
+ const VERSION='2.10.134'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
  private static $i; private $current_type=''; private $current_record_id=0;
  static function instance(){ return self::$i ?: (self::$i=new self()); }
  function __construct(){
@@ -2557,7 +2557,7 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
   global$wpdb;$tz=new DateTimeZone('Asia/Kolkata');$today=(new DateTime('now',$tz))->format('Y-m-d');if(!preg_match('/^\d{4}-\d{2}-\d{2}$/',$date_from))$date_from=$today;if(!preg_match('/^\d{4}-\d{2}-\d{2}$/',$date_to))$date_to=$date_from;$where=['t.activity_date>=%s','t.activity_date<=%s'];$args=[$date_from,$date_to];if($user_id){$where[]='t.user_id=%d';$args[]=absint($user_id);}$sql="SELECT t.*,r.title AS user_name FROM {$this->t('timesheet_entries')} t LEFT JOIN {$this->t('records')} r ON r.id=t.user_id WHERE ".implode(' AND ',$where)." ORDER BY COALESCE(r.title,''),t.created_at ASC,t.id ASC";return$wpdb->get_results($wpdb->prepare($sql,$args));
  }
  function daily_activity_report_pdf_bytes($date_from='',$date_to='',$user_id=0){
-  $rows=$this->daily_activity_report_rows($date_from,$date_to,$user_id);$W=595.28;$H=841.89;$m=42;$pages=[];$esc=function($x){return$this->pdf_text_escape($x);};$txt=function($font,$size,$x,$y,$text)use($esc){return"BT /$font $size Tf 1 0 0 1 $x $y Tm (".$esc($text).") Tj ET\n";};$rect=function($x,$y,$w,$h,$fill=false){return$fill?"0.93 g $x $y $w $h re f 0 g\n":"$x $y $w $h re S\n";};$wrap=function($text,$max=75){$text=trim(preg_replace('/\s+/',' ',(string)$text));if($text==='')return['-'];$words=explode(' ',$text);$out=[];$line='';foreach($words as$w){$try=$line===''?$w:$line.' '.$w;if(strlen($try)>$max&&$line!==''){$out[]=$line;$line=$w;}else$line=$try;}if($line!=='')$out[]=$line;return$out?:['-'];};$settings=get_option('bsoerp_settings',[]);$tmp=[];$logo='';if(!empty($settings['logo_id']))$logo=$this->quotation_attachment_jpeg((int)$settings['logo_id'],$tmp,'daily-activity-logo');
+  $rows=$this->daily_activity_report_rows($date_from,$date_to,$user_id);$W=595.28;$H=841.89;$m=42;$pages=[];$esc=function($x){return$this->pdf_text_escape($x);};$txt=function($font,$size,$x,$y,$text)use($esc){return"BT /$font $size Tf 1 0 0 1 $x $y Tm (".$esc($text).") Tj ET\n";};$rect=function($x,$y,$w,$h,$fill=false){return$fill?"0.93 g $x $y $w $h re f 0 g\n":"$x $y $w $h re S\n";};$wrap=function($text,$max=75){$text=(string)$text;if(trim($text)==='')return['-'];$out=[];$paragraphs=preg_split('/\r\n|\r|\n/',$text);foreach($paragraphs as$paragraph){$paragraph=trim(preg_replace('/[ \t]+/',' ',$paragraph));if($paragraph===''){$out[]='';continue;}$wrapped=wordwrap($paragraph,max(1,(int)$max,"\n",true);foreach(explode("\n",$wrapped)as$line)$out[]=$line;}return$out?:['-'];};$settings=get_option('bsoerp_settings',[]);$tmp=[];$logo='';if(!empty($settings['logo_id']))$logo=$this->quotation_attachment_jpeg((int)$settings['logo_id'],$tmp,'daily-activity-logo');
   $range=$date_from===$date_to?date('d/m/Y',strtotime($date_from)):date('d/m/Y',strtotime($date_from)).' - '.date('d/m/Y',strtotime($date_to));
   if(!$rows){$c="0 G 0 g 0.7 w\n";$c.=$txt('F2',18,$m,790,'Daily Activity Report');$c.=$txt('F1',10,$m,770,'No Daily Activity found for the selected date.');$pages[]=$c;}
   else{
