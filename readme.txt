@@ -1,3 +1,4 @@
+* v2.10.141: Time Sheet Add Activity has Description and Remark beside Activity (also in the list and Daily Activity PDF). Enquiry 'Customer' renamed to "Customer's Name". Add Order has Bill Reference and Got Order Through (Quotation, Reference, Social Media, On Door Customer, Existing Customer, Other + specify); both print on Order Pdf / Internal Pdf. Item Description no longer limited to 255 characters.
 * v2.10.140: Return ERP action notices to the originating ERP view instead of a missing cancellation page.
 * v2.10.139: Saving an Approved quotation automatically creates its Order; show a small explanatory note below the approval buttons.
 * v2.10.137: Client Approval shows a red Auto Create Order action when Approved is selected; Orders are created only when this action is clicked.

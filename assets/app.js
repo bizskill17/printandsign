@@ -2163,3 +2163,16 @@ jQuery(function($){
     $(this).find('button[type="submit"]').prop('disabled',true);
   });
 });
+
+// v2.10.141 Add/Edit Order: show "Other (Specify)" only when Got Order Through = Other
+(function($){
+  if(!$)return;
+  function sync(){
+    $('select[name="order_source"]').each(function(){
+      var $f=$(this).closest('form');var $o=$f.find('input[name="order_source_other"]');if(!$o.length)return;
+      var show=$(this).val()==='Other';var $lab=$o.closest('label');$lab.toggle(show);if(!show)$o.val('');
+    });
+  }
+  $(document).on('change','select[name="order_source"]',sync);
+  $(sync);
+})(window.jQuery);
