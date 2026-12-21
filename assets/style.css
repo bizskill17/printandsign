@@ -2752,3 +2752,9 @@ body.bsoerp-theme-bw .bi-period-buttons a.active,body.bsoerp-theme-bw .bi-kpi-ic
 .line-assign-wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .line-assign-wrap>span{font-size:12px;font-weight:600;white-space:nowrap}
 .line-assign-wrap select,.line-assign-wrap .erp-search-select{width:210px!important;max-width:210px!important;min-width:0!important}
+
+/* v2.10.144 Installation inside Delivery */
+.delivery-installation-box{margin:12px 0;padding:10px 12px;border:1px dashed #c9cdd6;background:#fafbfc}
+.delivery-installation-box .delivery-installation-check{margin:0}
+.delivery-installation-box .delivery-installation-fields{margin-top:10px}
+.delivery-installation-box .delivery-installation-fields[hidden]{display:none!important}

@@ -2177,3 +2177,11 @@ jQuery(function($){
   $(document).on('change','select[name="order_source"]',sync);
   $(sync);
 })(window.jQuery);
+
+/* v2.10.144: Installation Required box inside Add Delivery / Update Delivery */
+jQuery(function($){
+ function syncInst(box){var on=box.find('.delivery-installation-toggle').is(':checked');var f=box.find('.delivery-installation-fields');f.prop('hidden',!on);f.find('[name=installation_date]').prop('required',on);}
+ $(document).on('change','.delivery-installation-toggle',function(){syncInst($(this).closest('.delivery-installation-box'));});
+ $(document).on('change','.delivery-inst-user,.delivery-inst-vendor',function(){var box=$(this).closest('.delivery-installation-box');if(String($(this).val()||'0')==='0')return;var other=$(this).hasClass('delivery-inst-user')?box.find('.delivery-inst-vendor'):box.find('.delivery-inst-user');if(String(other.val()||'0')!=='0'){other.val('0').trigger('change');}});
+ $('.delivery-installation-box').each(function(){syncInst($(this));});
+});
