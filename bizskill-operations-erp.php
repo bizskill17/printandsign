@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BizSkill Operations ERP
  * Description: Complete operations ERP for masters, tasks, enquiries, recce, designs, quotations, orders, production, deliveries, purchase orders and GRN.
- * Version: 2.10.146
+ * Version: 2.10.147
  * Update URI: https://github.com/bizskill17/printandsign
  * Author: BizSkill
  * Text Domain: bizskill-operations-erp
@@ -30,7 +30,7 @@ final class BSOERP_Complete {
  public $wa_queue=[];
  public $wa_queue_hooked=false;
  use BSOERP_Complaints;
- const VERSION='2.10.146'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
+ const VERSION='2.10.147'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
  private static $i; private $current_type=''; private $current_record_id=0;
  static function instance(){ return self::$i ?: (self::$i=new self()); }
  function __construct(){
@@ -2267,6 +2267,23 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
   $lm=is_array($meta)?$meta:json_decode((string)$meta,true);if(!is_array($lm))$lm=[];$a=trim((string)($lm['length']??''));$b=trim((string)($lm['height']??''));
   if($a===''&&$b==='')return'';$u=trim((string)($lm['size_unit']??''));return ($a!==''?$a:'-').' × '.($b!==''?$b:'-').($u!==''?' '.$u:'');
  }
+ function order_pdf_header_grid($txt,$r,$party,$margin){
+  // v2.10.147: Option 1 header — Customer | Bill Ref, then label : value pairs in two columns.
+  $m=json_decode((string)$r->meta,true);if(!is_array($m))$m=[];$pairs=[];
+  $pb=absint($m['order_prepared_by']??0);if($pb){$n=$this->task_user_display_name($pb);if($n!=='')$pairs[]=['Prepared By',$n];}
+  $dg=absint($m['order_designer']??0);if($dg){$n=$this->task_user_display_name($dg);if($n!=='')$pairs[]=['Designer',$n];}
+  $dd=trim((string)($m['order_delivery_date']??''));$dt=trim((string)($m['order_delivery_time']??''));$del=($dd!==''&&strtotime($dd))?date('d/m/Y',strtotime($dd)):'';if($dt!==''&&strtotime('2000-01-01 '.$dt))$del=trim($del.' '.date('h:i A',strtotime('2000-01-01 '.$dt)));if($del!=='')$pairs[]=['Delivery',$del];
+  $src=trim((string)($m['order_source']??''));if($src===''&&!empty($r->parent_id))$src='Quotation';if($src==='Other'){$o=trim((string)($m['order_source_other']??''));$src=$o!==''?'Other - '.$o:'Other';}if($src!=='')$pairs[]=['Got Order Through',$src];
+  $br=trim((string)($m['order_bill_reference']??''));$party=trim((string)$party);
+  $lx=$margin;$lv=$margin+96;$rx=$margin+282;$rv=$margin+380;$c='';$y=744;$gap=13;
+  $fit=function($t,$w,$sz){return mb_strlen($t)*$sz*0.56<=$w;};
+  $cust_full=false;$csz=11;if(!$fit($party,$rx-$lv-8,11)){$csz=9.5;if(!$fit($party,$rx-$lv-8,9.5))$cust_full=true;}
+  $c.=$txt('F1',9.5,$lx,$y,'Customer :');
+  if($cust_full){$c.=$txt('F2',9.5,$lv,$y,mb_strimwidth($party,0,92,'...'));if($br!=='')array_unshift($pairs,['Bill Ref',$br]);}
+  else{$c.=$txt('F2',$csz,$lv,$y,$party);if($br!==''){$c.=$txt('F1',9.5,$rx,$y,'Bill Ref :');$c.=$txt('F2',9.5,$rv,$y,mb_strimwidth($br,0,26,'...'));}}
+  foreach(array_chunk($pairs,2)as$row){$y-=$gap;foreach($row as$i=>$pr){$x=$i?$rx:$lx;$vx=$i?$rv:$lv;$c.=$txt('F1',9.5,$x,$y,$pr[0].' :');$c.=$txt('F1',9.5,$vx,$y,mb_strimwidth((string)$pr[1],0,$i?26:30,'...'));}}
+  return $c;
+ }
  function order_pdf_extra_info2($r){
   $m=json_decode((string)$r->meta,true);if(!is_array($m))$m=[];$parts=[];
   $br=trim((string)($m['order_bill_reference']??''));if($br!=='')$parts[]='Bill Ref: '.$br;
@@ -2338,7 +2355,7 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
   $cols=[22,62,92,62,38,34,44,46,42,73];$headers=['Sl.','Item','Description','Size','Qty','UOM','Disc','GST','Rate','Amount'];$pdfesc=function($x){return $this->pdf_text_escape($x);};
   $txt=function($font,$size,$x,$y,$text)use($pdfesc){return "BT /$font $size Tf 1 0 0 1 $x $y Tm (".$pdfesc($text).") Tj ET\n";};$rect=function($x,$y,$w,$h,$fill=false){return $fill?"0.93 g $x $y $w $h re f 0 g\n":"$x $y $w $h re S\n";};
   $start_page=function()use($txt,$rect,$r,$party,$logo_file,$margin,$table_y,$head_h,$cols,$headers){
-   $c="0 G 0 g 0.7 w\n";$c.=$txt('F2',14,274,812,'ORDER');$c.=$this->pdf_logo_command($logo_file,$margin,776,76,30);$c.=$txt('F2',12,400,790,$r->reference_no?:'');$c.=$txt('F2',12,400,773,'Date: '.($r->record_date?date_i18n('d/m/Y',strtotime($r->record_date)):''));$c.=$txt('F2',12,$margin,744,'Customer: '.($party?:''));$info=$this->order_pdf_extra_info($r);if($info!=='')$c.=$txt('F1',9.5,$margin,726,$info);$info2=$this->order_pdf_extra_info2($r);if($info2!=='')$c.=$txt('F1',9.5,$margin,($info!==''?713:726),$info2);
+   $c="0 G 0 g 0.7 w\n";$c.=$txt('F2',14,274,812,'ORDER');$c.=$this->pdf_logo_command($logo_file,$margin,776,76,30);$c.=$txt('F2',12,400,790,$r->reference_no?:'');$c.=$txt('F2',12,400,773,'Date: '.($r->record_date?date_i18n('d/m/Y',strtotime($r->record_date)):''));$c.=$this->order_pdf_header_grid($txt,$r,$party,$margin);
    $x=$margin;$y=$table_y;$totalw=array_sum($cols);$c.=$rect($x,$y-$head_h,$totalw,$head_h,true);foreach($cols as$ci=>$cw){$c.=$rect($x,$y-$head_h,$cw,$head_h,false);$h=(string)$headers[$ci];$est=strlen($h)*3.55;$tx=max($x+3,$x+(($cw-$est)/2));$c.=$txt('F2',7.6,$tx,$y-13.5,$h);$x+=$cw;}
    return [$c,$y-$head_h];
   };
@@ -2363,7 +2380,7 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
   $cols=[26,100,140,64,48,50,87];$headers=['Sl.','Item','Description','Size','Qty','UOM','Assigned To'];$pdfesc=function($x){return $this->pdf_text_escape($x);};
   $txt=function($font,$size,$x,$y,$text)use($pdfesc){return "BT /$font $size Tf 1 0 0 1 $x $y Tm (".$pdfesc($text).") Tj ET\n";};$rect=function($x,$y,$w,$h,$fill=false){return $fill?"0.93 g $x $y $w $h re f 0 g\n":"$x $y $w $h re S\n";};
   $start_page=function()use($txt,$rect,$r,$party,$settings,$margin,$table_y,$head_h,$cols,$headers){
-   $c="0 G 0 g 0.7 w\n";$c.=$txt('F2',14,258,812,'JOB ORDER');$c.=$txt('F2',24,$margin,790,$settings['company']?:'BizSkill');$c.=$txt('F2',12,400,790,$r->reference_no?:'');$c.=$txt('F2',12,400,773,'Date: '.($r->record_date?date_i18n('d/m/Y',strtotime($r->record_date)):''));$c.=$txt('F2',12,$margin,744,'Customer: '.($party?:''));$info=$this->order_pdf_extra_info($r);if($info!=='')$c.=$txt('F1',9.5,$margin,726,$info);$info2=$this->order_pdf_extra_info2($r);if($info2!=='')$c.=$txt('F1',9.5,$margin,($info!==''?713:726),$info2);
+   $c="0 G 0 g 0.7 w\n";$c.=$txt('F2',14,258,812,'JOB ORDER');$c.=$txt('F2',24,$margin,790,$settings['company']?:'BizSkill');$c.=$txt('F2',12,400,790,$r->reference_no?:'');$c.=$txt('F2',12,400,773,'Date: '.($r->record_date?date_i18n('d/m/Y',strtotime($r->record_date)):''));$c.=$this->order_pdf_header_grid($txt,$r,$party,$margin);
    $x=$margin;$y=$table_y;foreach($cols as$ci=>$cw){$c.=$rect($x,$y-$head_h,$cw,$head_h,true);$c.=$rect($x,$y-$head_h,$cw,$head_h,false);$h=$headers[$ci];$est=strlen($h)*3.7;$tx=max($x+3,$x+(($cw-$est)/2));$c.=$txt('F2',8,$tx,$y-15,$h);$x+=$cw;}
    return [$c,$y-$head_h];
   };
