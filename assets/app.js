@@ -2120,7 +2120,9 @@ jQuery(function($){
   function grow(el){if(!el)return;el.style.height='auto';if(el.scrollHeight)el.style.height=Math.max(34,el.scrollHeight+2)+'px';}
   function growAll(root){$(root||document).find('textarea.line-desc-wrap,textarea.line-wrap-input').each(function(){grow(this);});}
   $(document).on('input','textarea.line-desc-wrap',function(){grow(this);});
-  $(document).on('keydown','textarea.line-desc-wrap,textarea.line-wrap-input',function(e){if(e.key==='Enter'){e.preventDefault();}});
+  $(document).on('keydown','textarea.line-wrap-input',function(e){if(e.key==='Enter'){e.preventDefault();}});
+  // v2.10.145: Enter in Description starts a new line; box grows to fit.
+  $(document).on('keydown','textarea.line-desc-wrap',function(e){if(e.key==='Enter'){e.stopPropagation();var el=this;setTimeout(function(){grow(el);},0);}});
   $(document).on('click','.add-line',function(){setTimeout(function(){growAll(document);},60);});
   $(function(){growAll(document);setTimeout(function(){growAll(document);},400);});
   $(window).on('load resize',function(){growAll(document);});
