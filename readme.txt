@@ -1,3 +1,4 @@
+* v2.10.150: Quotation PDF now keeps the line breaks typed in Description (each line prints on its own line), same as Order, PO, GRN, Dispatch, Work Order and Installation PDFs.
 * v2.10.149: Description in Purchase Order, Job/Work Order, Installation and other item tables is now a growing box: Enter starts a new line, and line breaks are kept on save and in PDFs.
 * v2.10.148: Order PDF descriptions wrap within column boundaries, including long unbroken text and multi-page rows.
 * v2.10.147: Order Pdf and Internal Pdf header reorganised: Customer with Bill Ref beside it, then Prepared By / Designer / Delivery / Got Order Through as aligned label : value pairs in two columns. Blank fields are skipped; very long customer names take the full line.

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BizSkill Operations ERP
  * Description: Complete operations ERP for masters, tasks, enquiries, recce, designs, quotations, orders, production, deliveries, purchase orders and GRN.
- * Version: 2.10.149
+ * Version: 2.10.150
  * Update URI: https://github.com/bizskill17/printandsign
  * Author: BizSkill
  * Text Domain: bizskill-operations-erp
@@ -30,7 +30,7 @@ final class BSOERP_Complete {
  public $wa_queue=[];
  public $wa_queue_hooked=false;
  use BSOERP_Complaints;
- const VERSION='2.10.149'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
+ const VERSION='2.10.150'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
  private static $i; private $current_type=''; private $current_record_id=0;
  static function instance(){ return self::$i ?: (self::$i=new self()); }
  function __construct(){
@@ -2008,18 +2008,21 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
   $line=function($x1,$y1,$x2,$y2){return "$x1 $y1 m $x2 $y2 l S\n";};
   $rect=function($x,$y,$w,$h,$fill=false){return $fill?"0.93 g $x $y $w $h re f 0 g\n":"$x $y $w $h re S\n";};
   $wrap=function($text,$max){
-   $text=trim((string)$text);if($text==='')return[''];$max=max(1,(int)$max);
-   $words=preg_split('/\s+/',$text);$out=[];$cur='';
-   foreach($words as$w){
-    while(strlen($w)>$max){if($cur!==''){$out[]=$cur;$cur='';}$out[]=substr($w,0,$max);$w=substr($w,$max);}
-    $try=trim($cur.' '.$w);
-    if(strlen($try)>$max&&$cur!==''){$out[]=$cur;$cur=$w;}else{$cur=$try;}
-   }
-   if($cur!=='')$out[]=$cur;return$out?:[''];
+   $text=trim((string)$text);if($text==='')return[''];$max=max(1,(int)$max);$out=[];
+   // v2.10.150: keep the line breaks typed in the Description (each typed line starts a new printed line).
+   foreach(preg_split('/\R/',$text)as$para){$para=trim($para);if($para===''){continue;}
+    $words=preg_split('/\s+/',$para);$cur='';
+    foreach($words as$w){
+     while(strlen($w)>$max){if($cur!==''){$out[]=$cur;$cur='';}$out[]=substr($w,0,$max);$w=substr($w,$max);}
+     $try=trim($cur.' '.$w);
+     if(strlen($try)>$max&&$cur!==''){$out[]=$cur;$cur=$w;}else{$cur=$try;}
+    }
+    if($cur!=='')$out[]=$cur;}
+   return$out?:[''];
   };
   $qcap=420;$qmaxl=(int)floor(($qcap-8)/10);$qsegs=[];$dch=max(1,(int)floor(max(10,$cols[2]-8)/4.05));$pch=max(1,(int)floor(max(10,$cols[1]-8)/4.05));
   foreach($lines as$_ql){$_qm=json_decode((string)($_ql->meta??''),true);if(!is_array($_qm))$_qm=[];$_qd=(string)($_ql->description??$_qm['description']??'');$_qp=(string)($_ql->particular??$_ql->particulars??$_ql->item_title??$_ql->title??$_qm['particular']??$_qm['item_name']??$_qm['item']??'');$_dl=$wrap($_qd,$dch);$_pl=$wrap($_qp,$pch);
-   if(count($_dl)<=$qmaxl){$qsegs[]=[$_ql,max(count($_dl),count($_pl))];}else{foreach(array_chunk($_dl,max(1,$qmaxl-1))as$_si=>$_piece){$_cl=clone $_ql;$_cl->description=implode(' ',$_piece);if($_si>0)$_cl->_qcont=1;$qsegs[]=[$_cl,count($_piece)];}}}
+   if(count($_dl)<=$qmaxl){$qsegs[]=[$_ql,max(count($_dl),count($_pl))];}else{foreach(array_chunk($_dl,max(1,$qmaxl-1))as$_si=>$_piece){$_cl=clone $_ql;$_cl->description=implode("\n",$_piece);if($_si>0)$_cl->_qcont=1;$qsegs[]=[$_cl,count($_piece)];}}}
   $chunks=[];$_cur=[];$_used=0;foreach($qsegs as$_sg){$_h=max($row_h,8+$_sg[1]*10);if($_cur&&$_used+$_h>$qcap){$chunks[]=$_cur;$_cur=[];$_used=0;}$_cur[]=$_sg[0];$_used+=$_h;}if($_cur)$chunks[]=$_cur;if(!$chunks)$chunks=[[]];$qrow_no=0;
   foreach($chunks as$pi=>$chunk){
    $c='';
