@@ -2124,6 +2124,7 @@ jQuery(function($){
   // v2.10.145: Enter in Description starts a new line; box grows to fit.
   $(document).on('keydown','textarea.line-desc-wrap',function(e){if(e.key==='Enter'){e.stopPropagation();var el=this;setTimeout(function(){grow(el);},0);}});
   $(document).on('click','.add-line',function(){setTimeout(function(){growAll(document);},60);});
+  $(document).on('change','select',function(){setTimeout(function(){growAll(document);},60);});
   $(function(){growAll(document);setTimeout(function(){growAll(document);},400);});
   $(window).on('load resize',function(){growAll(document);});
 })(window.jQuery);

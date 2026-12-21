@@ -2762,3 +2762,7 @@ body.bsoerp-theme-bw .bi-period-buttons a.active,body.bsoerp-theme-bw .bi-kpi-ic
 /* v2.10.146 editable UOM on Quotation / Order items */
 .bsoerp-app .quotation-line-table th.quote-uom-cell,.bsoerp-app .quotation-line-table td.quote-uom-cell{width:92px!important;min-width:92px!important}
 .bsoerp-app .quotation-line-row select.quotation-uom-select{width:100%!important;min-width:76px!important;padding:6px 18px 6px 6px!important;background-color:#fff;cursor:pointer;font-size:13px;text-overflow:clip}
+
+/* v2.10.149 growing Description box in all item tables (PO, Job/Work Order, Installation, etc.) */
+.bsoerp-app td textarea.line-desc-wrap{display:block;width:100%!important;min-width:140px;min-height:34px;height:34px;resize:none!important;overflow:hidden!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;line-height:1.3!important;padding:7px!important;font-family:inherit;font-size:13px;box-sizing:border-box}
+.bsoerp-app .line-table td{vertical-align:top}
