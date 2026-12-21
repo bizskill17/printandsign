@@ -113,7 +113,7 @@ jQuery(function($){
     var $s=$($select),$r=$s.closest('tr.quotation-line-row'),$o=$s.find('option:selected');if(!$r.length||!$o.length)return;
     var uom=String($o.attr('data-uom')||''),gst=String($o.attr('data-gst')||'0');
     var $u=$r.find('.quotation-uom-select'),$g=$r.find('.gst-percent');
-    $u.val(uom);
+    if($u.is('select')){if(uom&&!$u.find('option').filter(function(){return String(this.value).toLowerCase()===uom.toLowerCase();}).length)$u.append($('<option>',{value:uom,text:uom}));var $m=$u.find('option').filter(function(){return String(this.value).toLowerCase()===uom.toLowerCase();}).first();$u.val($m.length?$m.val():'').trigger('change');}else{$u.val(uom);}
     $g.val((parseFloat(gst)||0).toString());calc($r);
   }
   $(document).on('change','.quotation-item-select',function(){applyItemDefaults(this);});
@@ -448,7 +448,7 @@ jQuery(function($){
     var $select=$(el);
     if($select.data('search-ready')) return;
     if($select.prop('multiple')) return;
-    if($select.hasClass('size-unit-select')) return;
+    if($select.hasClass('size-unit-select')||$select.hasClass('quotation-uom-select')) return;
     $select.data('search-ready',1);
     sortOptions($select);
 

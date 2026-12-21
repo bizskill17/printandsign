@@ -2758,3 +2758,7 @@ body.bsoerp-theme-bw .bi-period-buttons a.active,body.bsoerp-theme-bw .bi-kpi-ic
 .delivery-installation-box .delivery-installation-check{margin:0}
 .delivery-installation-box .delivery-installation-fields{margin-top:10px}
 .delivery-installation-box .delivery-installation-fields[hidden]{display:none!important}
+
+/* v2.10.146 editable UOM on Quotation / Order items */
+.bsoerp-app .quotation-line-table th.quote-uom-cell,.bsoerp-app .quotation-line-table td.quote-uom-cell{width:92px!important;min-width:92px!important}
+.bsoerp-app .quotation-line-row select.quotation-uom-select{width:100%!important;min-width:76px!important;padding:6px 18px 6px 6px!important;background-color:#fff;cursor:pointer;font-size:13px;text-overflow:clip}
