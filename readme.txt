@@ -1,3 +1,4 @@
+* v2.10.151: Quotation items: Nos column replaced by Size (Length × Height, automatic, information only). Qty is now the number of pieces, always editable (starts at 1). Amount = Qty × Rate. Quotation PDF shows Length, Height, Size, Qty.
 * v2.10.150: Quotation PDF now keeps the line breaks typed in Description (each line prints on its own line), same as Order, PO, GRN, Dispatch, Work Order and Installation PDFs.
 * v2.10.149: Description in Purchase Order, Job/Work Order, Installation and other item tables is now a growing box: Enter starts a new line, and line breaks are kept on save and in PDFs.
 * v2.10.148: Order PDF descriptions wrap within column boundaries, including long unbroken text and multi-page rows.
