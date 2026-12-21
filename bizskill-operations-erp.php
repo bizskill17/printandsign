@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BizSkill Operations ERP
  * Description: Complete operations ERP for masters, tasks, enquiries, recce, designs, quotations, orders, production, deliveries, purchase orders and GRN.
- * Version: 2.10.147
+ * Version: 2.10.148
  * Update URI: https://github.com/bizskill17/printandsign
  * Author: BizSkill
  * Text Domain: bizskill-operations-erp
@@ -30,7 +30,7 @@ final class BSOERP_Complete {
  public $wa_queue=[];
  public $wa_queue_hooked=false;
  use BSOERP_Complaints;
- const VERSION='2.10.147'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
+ const VERSION='2.10.148'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
  private static $i; private $current_type=''; private $current_record_id=0;
  static function instance(){ return self::$i ?: (self::$i=new self()); }
  function __construct(){
@@ -2268,7 +2268,7 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
   if($a===''&&$b==='')return'';$u=trim((string)($lm['size_unit']??''));return ($a!==''?$a:'-').' × '.($b!==''?$b:'-').($u!==''?' '.$u:'');
  }
  function order_pdf_header_grid($txt,$r,$party,$margin){
-  // v2.10.147: Option 1 header — Customer | Bill Ref, then label : value pairs in two columns.
+  // v2.10.148: Option 1 header — Customer | Bill Ref, then label : value pairs in two columns.
   $m=json_decode((string)$r->meta,true);if(!is_array($m))$m=[];$pairs=[];
   $pb=absint($m['order_prepared_by']??0);if($pb){$n=$this->task_user_display_name($pb);if($n!=='')$pairs[]=['Prepared By',$n];}
   $dg=absint($m['order_designer']??0);if($dg){$n=$this->task_user_display_name($dg);if($n!=='')$pairs[]=['Designer',$n];}
@@ -2342,9 +2342,32 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
   foreach($lines as$ln){$y-=$lh;if($y<$bottom){$pages[]=$c;list($c,$y)=$new_page();$y-=$lh;}$c.=$txt('F1',$fs,$x,$y,$ln);}
   $y-=4;
  }
+ function pdf_text_width($text,$size){
+  // Helvetica glyph widths in thousandths of an em, for ASCII 32–126.
+  static $widths=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+  $bytes=(string)$text;
+  if(function_exists('iconv')){$converted=@iconv('UTF-8','Windows-1252//TRANSLIT',$bytes);if($converted!==false)$bytes=$converted;}
+  $sum=0;for($i=0,$n=strlen($bytes);$i<$n;$i++){$v=ord($bytes[$i]);$sum+=($v>=32&&$v<=126)?$widths[$v-32]:1000;}
+  return $sum*$size/1000;
+ }
  function pdf_wrap_lines($text,$width,$size){
-  $per=max(1,(int)floor(($width-8)/($size*0.5)));$out=[];
-  foreach(preg_split('/\R/',(string)$text)as$p){$p=trim($p);if($p==='')continue;foreach(explode("\n",wordwrap($p,$per,"\n",true))as$ln)$out[]=$ln;}
+  $limit=max(1,$width-9);$out=[];
+  foreach(preg_split('/\R/u',(string)$text)?:[''] as $paragraph){
+   $paragraph=trim($paragraph);
+   if($paragraph===''){$out[]='';continue;}
+   $line='';
+   foreach(preg_split('/\s+/u',$paragraph)?:[] as $word){
+    $candidate=$line===''?$word:$line.' '.$word;
+    if($this->pdf_text_width($candidate,$size)<=$limit){$line=$candidate;continue;}
+    if($line!==''){$out[]=$line;$line='';}
+    if($this->pdf_text_width($word,$size)<=$limit){$line=$word;continue;}
+    foreach(preg_split('//u',$word,-1,PREG_SPLIT_NO_EMPTY)?:str_split($word) as $char){
+     if($line!==''&&$this->pdf_text_width($line.$char,$size)>$limit){$out[]=$line;$line='';}
+     $line.=$char;
+    }
+   }
+   if($line!=='')$out[]=$line;
+  }
   return $out?:[''];
  }
  function order_pdf_content($r,$lines,$settings,$party,$logo_file=''){
@@ -2363,12 +2386,26 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
   foreach($lines as$l){$n++;$lm=json_decode((string)$l->meta,true);if(!is_array($lm))$lm=[];
    $vals=[(string)$n,$l->item_title?:'',$l->description?:'',$this->order_size_plain($l->meta??''),number_format((float)$l->qty,2,'.',','),$l->uom?:'',number_format((float)($lm['discount_amount']??0),2,'.',','),number_format((float)($lm['gst_amount']??0),2,'.',','),number_format((float)$l->rate,2,'.',','),number_format((float)$l->amount,2,'.',',')];
    $cell=[];$max=1;foreach($cols as$ci=>$cw){$cell[$ci]=in_array($ci,[1,2,3],true)?$this->pdf_wrap_lines($vals[$ci],$cw,$fs):[(string)$vals[$ci]];$max=max($max,count($cell[$ci]));}
-   $rh=max($row_h,$max*$line_h+8);
-   if($y-$rh<$bottom){$pages[]=$c;list($c,$y)=$start_page();}
-   $x=$margin;foreach($cols as$ci=>$cw){$c.=$rect($x,$y-$rh,$cw,$rh,false);
-    foreach($cell[$ci]as$li=>$v){$is_center=in_array($ci,[3,5],true);$is_right=in_array($ci,[4,6,7,8,9],true);if($is_center){$est=strlen($v)*3.65;$tx=max($x+3,$x+(($cw-$est)/2));}elseif($is_right){$tx=max($x+3,$x+$cw-4-(strlen($v)*3.65));}else{$tx=$x+4;}$c.=$txt('F1',$fs,$tx,$y-12.7-($li*$line_h),$v);}
-    $x+=$cw;}
-   $y-=$rh;}
+   $offset=0;
+   while($offset<$max){
+    $available=(int)floor(($y-$bottom-8)/$line_h);
+    if($available<1||($offset===0&&$max>$available&&$max*$line_h+8<($table_y-$head_h-$bottom))){
+     $pages[]=$c;list($c,$y)=$start_page();$available=(int)floor(($y-$bottom-8)/$line_h);
+    }
+    $take=min($max-$offset,max(1,$available));$rh=max($row_h,$take*$line_h+8);
+    $x=$margin;foreach($cols as$ci=>$cw){$c.=$rect($x,$y-$rh,$cw,$rh,false);
+     foreach(array_slice($cell[$ci],$offset,$take)as$li=>$v){
+      $is_center=in_array($ci,[3,5],true);$is_right=in_array($ci,[4,6,7,8,9],true);
+      if($is_center){$tx=max($x+3,$x+($cw-$this->pdf_text_width($v,$fs))/2);}
+      elseif($is_right){$tx=max($x+3,$x+$cw-4-$this->pdf_text_width($v,$fs));}else{$tx=$x+4;}
+      $c.=$txt('F1',$fs,$tx,$y-12.7-($li*$line_h),$v);
+     }
+     $x+=$cw;
+    }
+    $y-=$rh;$offset+=$take;
+    if($offset<$max){$pages[]=$c;list($c,$y)=$start_page();}
+   }
+  }
   $note_lines=array_slice(preg_split('/\R/',trim((string)$r->notes)),0,5);
   if($y-(5*$row_h)-28-17-(count($note_lines)*14)<$bottom){$pages[]=$c;list($c,$y)=$start_page();}
   $labels=['Amount :','Discount :','GST :','Round Off :','Total :'];$values=[number_format($subtotal,2,'.',','),number_format($discount,2,'.',','),number_format($gst,2,'.',','),number_format($round_off,2,'.',','),number_format($grand,2,'.',',')];$labelw=array_sum(array_slice($cols,0,count($cols)-1));$valw=$cols[count($cols)-1];for($i=0;$i<5;$i++){$c.=$rect($margin,$y-$row_h,$labelw,$row_h,false);$c.=$rect($margin+$labelw,$y-$row_h,$valw,$row_h,false);$lab=$labels[$i];$lab_size=$i===4?9:8.5;$lab_est=strlen($lab)*($i===4?4.65:4.35);$lab_x=max($margin+4,$margin+$labelw-5-$lab_est);$c.=$txt('F2',$lab_size,$lab_x,$y-13,$lab);$v=$values[$i];$c.=$txt($i===4?'F2':'F1',$i===4?9:8.5,$margin+$labelw+$valw-5-(strlen($v)*4.2),$y-13,$v);$y-=$row_h;}$terms_y=$y-28;$c.=$txt('F2',11,$margin,$terms_y,'Terms / Remarks:');foreach($note_lines as$ti=>$tl)$c.=$txt('F1',9,$margin,$terms_y-17-($ti*14),$tl);

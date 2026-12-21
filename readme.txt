@@ -1,3 +1,4 @@
+* v2.10.148: Order PDF descriptions wrap within column boundaries, including long unbroken text and multi-page rows.
 * v2.10.147: Order Pdf and Internal Pdf header reorganised: Customer with Bill Ref beside it, then Prepared By / Designer / Delivery / Got Order Through as aligned label : value pairs in two columns. Blank fields are skipped; very long customer names take the full line.
 * v2.10.146: Quotation and Order items: UOM is now an editable dropdown (UOM master). Picking a Particulars item still fills its UOM; you can change it for that line. Old saved UOMs still show.
 * v2.10.145: Item Description (Quotation, Order and other item tables): Enter starts a new line, the box grows, and line breaks are kept on save and in PDFs.
