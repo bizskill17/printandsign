@@ -119,7 +119,7 @@ jQuery(function($){
   $(document).on('change','.quotation-item-select',function(){applyItemDefaults(this);});
   $(document).on('change','.job-item-select',function(){var $s=$(this),$r=$s.closest('tr'),desc=$s.find('option:selected').attr('data-description')||'';$r.find('.job-description').val(desc);});
   $('.add-line').on('click',function(){let i=$('.line-row').length,html=$('#bsoerp-line-template').html().replaceAll('__INDEX__',i);$('.line-table tbody').append(html);var $r=$('.line-table tbody .line-row:last');calc($r);calcQuotationTotals();calcPurchaseOrderTotal()});
-  $(document).on('click','.remove-line',function(){if($('.line-row').length>1)$(this).closest('tr').remove();else $(this).closest('tr').find('input').val('');calcQuotationTotals();calcPurchaseOrderTotal()});
+  $(document).on('click','.remove-line',function(){var $tr=$(this).closest('tr'),$as=$tr.next('.line-assign-row');if($('.line-row').length>1){$as.remove();$tr.remove();}else{$tr.find('input').val('');$as.find('select').val('0').trigger('change');}calcQuotationTotals();calcPurchaseOrderTotal()});
   $('.line-row').each(function(){calc($(this))});calcQuotationTotals();calcPurchaseOrderTotal();
   $(document).on('change','select[name="parent_id"]',function(){
     var id=$(this).val(),$tbody=$('.line-table tbody'),target=$('input[name="module"]').val();if(!id){if(target==='production'){$('input[type="hidden"][name="customer_id"]').val('');$('.job-customer-display').val('');$('input[name="order_taken_id"]').val('');$('.job-order-taken-display').val('');}return;}if(!$tbody.length)return;
@@ -220,9 +220,9 @@ jQuery(function($){
 jQuery(function($){
   var $modal=$('.quick-add-modal'),$backdrop=$('.quick-add-backdrop'),$form=$('#bsoerp-quick-add-form');
   if(!$modal.length)return;
-  var activeType='',activeLabel='', $activeSelect=null;
+  var activeType='',activeLabel='', $activeSelect=null;var activeFilterKey='';
   function openQuickAdd(btn){
-    activeType=$(btn).data('master-type')||'';
+    activeType=$(btn).data('master-type')||'';activeFilterKey=$(btn).data('filter-key')||'';
     activeLabel=$(btn).data('master-label')||'Master Value';
     $activeSelect=$(btn).siblings('select.quick-add-select');
     if(!$activeSelect.length){
@@ -352,6 +352,7 @@ jQuery(function($){
         action:'bsoerp_quick_add_master',
         nonce:(window.BSOERP&&BSOERP.nonce)||'',
         master_type:activeType,
+        filter_key:activeFilterKey||'',
         name:name,
         description:$.trim($form.find('textarea[name="description"]').val()),
         item_category_id:$form.find('select[name="item_category_id"]').val()||0,

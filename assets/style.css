@@ -2746,3 +2746,9 @@ body.bsoerp-theme-bw .bi-period-buttons a.active,body.bsoerp-theme-bw .bi-kpi-ic
 
 /* v2.10.115 Order items: size unit (Inch / Feet / CM) */
 .quotation-line-table td .order-size-inputs select.size-unit-select{flex:0 0 58px;width:58px!important;min-width:58px!important;max-width:58px!important;padding:0 2px!important;font-size:12px;height:34px;border-radius:0!important}
+
+/* v2.10.143 Order items: Work Assigned To row under each item */
+.quotation-line-table tr.line-assign-row td{background:#fafafa;padding:6px 8px!important;border-top:0!important;width:auto!important}
+.line-assign-wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.line-assign-wrap>span{font-size:12px;font-weight:600;white-space:nowrap}
+.line-assign-wrap select,.line-assign-wrap .erp-search-select{width:210px!important;max-width:210px!important;min-width:0!important}
