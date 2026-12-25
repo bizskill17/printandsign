@@ -100,7 +100,17 @@ jQuery(function($){
     $('.purchase-order-line-row .amount').each(function(){total+=parseFloat($(this).val())||0;});
     $('.po-total-amount-value').text(total.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}));
   }
+  function calcGrnRow($r){
+    var base=Math.round(((parseFloat($r.find('.processed-qty').val())||0)*(parseFloat($r.find('.rate').val())||0)+1e-9)*100)/100,gst=Math.round((base*(parseFloat($r.find('.gst-percent').val())||0)/100+1e-9)*100)/100;
+    $r.data('grnBase',base).data('grnGst',gst);$r.find('.gst-amount').val(gst.toFixed(2));$r.find('.grn-amount').val((base+gst).toFixed(2));
+  }
+  function calcGrnTotals(){
+    if(!$('.grn-summary-fields').length)return;var base=0,gst=0;
+    $('.grn-line-row').each(function(){base+=$(this).data('grnBase')||0;gst+=$(this).data('grnGst')||0;});
+    $('.grn-subtotal').val(base.toFixed(2));$('.grn-gst').val(gst.toFixed(2));$('.grn-total').val((base+gst).toFixed(2));
+  }
   function calc($r){
+    if($r.hasClass('grn-line-row')){calcGrnRow($r);calcGrnTotals();return;}
     if($r.hasClass('quotation-line-row')){calcQuotationRow($r);calcQuotationTotals();return;}
     let q=parseFloat($r.find('.qty').val())||0,rate=parseFloat($r.find('.rate').val())||0,p=parseFloat($r.find('.processed-qty').val())||0,rej=parseFloat($r.find('.rejected-qty').val())||0;
     $r.find('.amount').val((q*rate).toFixed(2));
@@ -182,7 +192,7 @@ jQuery(function($){
           $tr.find('.grn-total-qty').text(Number(row.total_qty||0).toLocaleString(undefined,{maximumFractionDigits:3}));
           $tr.find('.grn-already-received').text(Number(row.already_received||0).toLocaleString(undefined,{maximumFractionDigits:3}));
           $tr.find('.grn-pending-qty').text(Number(row.pending_qty||0).toLocaleString(undefined,{maximumFractionDigits:3}));
-          $tr.find('.grn-receive-qty').attr('max',row.pending_qty).val('');
+          $tr.find('.grn-receive-qty').attr('max',row.pending_qty).val('');$tr.find('.gst-percent').val(row.gst_percent||'');calc($tr);
           return;
         }
         $tr.find('.source-line-id').val(row.source_line_id);var $li=$tr.find('.line-item');if(target==='production'){var matched='0',wanted=$.trim(row.item_title||'').toLowerCase();$li.find('option').each(function(){if($.trim($(this).text()).toLowerCase()===wanted)matched=String(this.value);});$li.val(matched);var jobDesc=$li.find('option:selected').attr('data-description')||row.description||'';$tr.find('input[name$="[description]"]').val(jobDesc);}else{$li.val(row.item_id);$tr.find('input[name$="[description]"]').val(row.description);}if($li[0]&&$li[0]._bsoerpRefresh)$li[0]._bsoerpRefresh();$tr.find('.qty').val(row.qty);var $uom=$tr.find('[name$="[uom]"]');$uom.val(row.uom);if($uom[0]&&$uom[0]._bsoerpRefresh)$uom[0]._bsoerpRefresh();$tr.find('.rate').val(row.rate);calc($tr);
@@ -197,8 +207,8 @@ jQuery(function($){
     var marker=document.querySelector('form.erp-form[data-save-form="1"] input[name="record_type"][value="grn"]');
     var form=marker&&marker.closest('form');if(!form)return;form.classList.add('grn-form');
     var remarks=form.querySelector('textarea[name="notes"]'),box=form.querySelector('.grn-line-box');
-    if(remarks&&box){var label=remarks.closest('label');label.classList.add('grn-remarks-field');box.insertAdjacentElement('afterend',label);}
-    var po=form.querySelector('select[name="parent_id"]');if(po&&po.value){setTimeout(function(){if(window.jQuery)window.jQuery(po).trigger('change');else po.dispatchEvent(new Event('change',{bubbles:true}));},0);}
+    if(remarks&&box){var label=remarks.closest('label');label.classList.add('grn-remarks-field');(form.querySelector('.grn-summary-fields')||box).insertAdjacentElement('afterend',label);}
+    var po=form.querySelector('select[name="parent_id"]');var rid=form.querySelector('input[name="record_id"]');/* A saved GRN keeps its own rows. */if(po&&Number(po.value)&&!(rid&&Number(rid.value))){setTimeout(function(){if(window.jQuery)window.jQuery(po).trigger('change');else po.dispatchEvent(new Event('change',{bubbles:true}));},0);}
     form.addEventListener('submit',function(e){var inputs=form.querySelectorAll('.grn-receive-qty'),has=false,invalid=null;inputs.forEach(function(input){var qty=Number(input.value||0),max=Number(input.getAttribute('max')||0);if(qty>0)has=true;if(qty<0||qty>max+0.000001)invalid=input;});if(invalid||!has){e.preventDefault();e.stopImmediatePropagation();alert(invalid?'Qty cannot exceed Pending quantity.':'Enter Qty for at least one item.');var focus=invalid||inputs[0];if(focus)focus.focus();}},true);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initGrn);else initGrn();
