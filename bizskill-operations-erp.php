@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BizSkill Operations ERP
  * Description: Complete operations ERP for masters, tasks, enquiries, recce, designs, quotations, orders, production, deliveries, purchase orders and GRN.
- * Version: 2.10.152
+ * Version: 2.10.153
  * Update URI: https://github.com/bizskill17/printandsign
  * Author: BizSkill
  * Text Domain: bizskill-operations-erp
@@ -32,7 +32,7 @@ final class BSOERP_Complete {
  public $wa_queue_hooked=false;
  use BSOERP_Complaints;
  use BSOERP_Delivery_Grn;
- const VERSION='2.10.152'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
+ const VERSION='2.10.153'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
  private static $i; private $current_type=''; private $current_record_id=0;
  static function instance(){ return self::$i ?: (self::$i=new self()); }
  function __construct(){
@@ -310,7 +310,7 @@ final class BSOERP_Complete {
   global$wpdb;$rows=$wpdb->get_results("SELECT * FROM {$this->t('records')} WHERE module='master' AND record_type='user' AND status='Active' ORDER BY id ASC");$match=null;$meta=[];
   foreach($rows as$r){$m=json_decode((string)$r->meta,true)?:[];$email=trim((string)($m['email']??''));if(strcasecmp(trim((string)$r->title),$identifier)===0||($email!==''&&strcasecmp($email,$identifier)===0)){$match=$r;$meta=$m;break;}}
   if(!$match||empty($meta['password_hash'])||!wp_check_password($password,(string)$meta['password_hash']))$fail();
-  $email=sanitize_email($meta['email']??'');$display=sanitize_text_field($match->title);$wp_user=$email?get_user_by('email',$email):false;
+  $email=sanitize_email($meta['email']??'');$display=sanitize_text_field($match->title);$wp_user=$email?get_user_by('email',$email):$this->wp_user_for_master((int)$match->id);
   if(!$wp_user){$base=sanitize_user($email?strstr($email,'@',true):$display,true);if($base==='')$base='erpuser'.(int)$match->id;$login=$base;$n=1;while(username_exists($login))$login=$base.$n++;$created=wp_create_user($login,wp_generate_password(32,true,true),$email);if(is_wp_error($created))$fail();$wp_user=get_user_by('id',(int)$created);$wp_user->set_role('bsoerp_user');wp_update_user(['ID'=>$wp_user->ID,'display_name'=>$display,'first_name'=>$display]);}
   if(!$wp_user)$fail();$wp_user->add_cap('bsoerp_access');$wp_user->add_cap('bsoerp_print');update_user_meta($wp_user->ID,'bsoerp_master_user_id',(int)$match->id);wp_set_current_user($wp_user->ID);wp_set_auth_cookie($wp_user->ID,$remember,is_ssl());do_action('wp_login',$wp_user->user_login,$wp_user);wp_safe_redirect($redirect?:$this->url('dashboard'));exit;
  }
@@ -747,7 +747,7 @@ ob_start();$app_class='bsoerp-app'.($this->module($v)==='master'?' bsoerp-master
  'item'=>['name'=>['Item Name','text',1],'category_id'=>['Item Category','master:item-categories',0],'uom'=>['UOM','uom-select',1],'gst_percent'=>['GST %','number',0],'status'=>['Status','select',1]],
  'user'=>[
   'name'=>['User Name','text',1],
-  'email'=>['Email','email',1],
+  'email'=>['Email','email',0],
   'mobile'=>['Mobile','text',0],
   'password'=>['Password','password',1],
   'role_id'=>['User Role','user-role-fixed',1],
@@ -1027,7 +1027,7 @@ function line_row($i,$x,$items){
   $record_title=sanitize_text_field($post['title']??$post['name']??'');if($type==='recce'&&$record_title===''){$record_title=$existing?sanitize_text_field($existing->title):('Recce - '.($this->master_name_by_id(absint($post['customer_id']??0))?:'Customer'));}if($type==='design'&&$record_title===''){$record_title=$existing?sanitize_text_field($existing->title):('Design - '.($this->master_name_by_id(absint($post['customer_id']??0))?:'Customer'));}if($type==='quotation'&&$record_title===''){$record_title=$existing?sanitize_text_field($existing->title):('Quotation - '.($this->master_name_by_id(absint($post['customer_id']??0))?:'Customer'));}if($type==='order'&&$record_title===''){$record_title=$existing?sanitize_text_field($existing->title):('Order - '.($this->master_name_by_id(absint($post['customer_id']??0))?:'Customer'));}if($type==='purchase-order'&&$record_title===''){$record_title=$existing?sanitize_text_field($existing->title):('PO - '.($this->master_name_by_id(absint($post['party_id']??0))?:'Vendor'));}if($type==='installation'&&$record_title===''){$record_title=$existing?sanitize_text_field($existing->title):('Installation - '.($this->master_name_by_id(absint($post['customer_id']??0))?:'Customer'));}if($record_title==='')$record_title='Untitled';
   $data=['module'=>$module,'record_type'=>$type,'title'=>$record_title,'reference_no'=>sanitize_text_field($post['reference_no']??''),'record_date'=>sanitize_text_field($post['record_date']??''),'due_date'=>sanitize_text_field($post['due_date']??''),'status'=>$requested_status,'customer_id'=>absint($post['customer_id']??0),'party_id'=>absint($post['party_id']??0),'parent_id'=>absint($post['parent_id']??0),'assigned_to'=>absint($post['assigned_to']??0),'task_owner'=>absint($post['task_owner']??0),'lead_owner'=>absint($post['lead_owner']??0),'lead_source_id'=>absint($post['lead_source_id']??0),'notes'=>sanitize_textarea_field($post['notes']??''),'approval_remarks'=>sanitize_textarea_field($post['approval_remarks']??''),'updated_at'=>current_time('mysql')];if(in_array($type,['quotation','order','purchase-order'],true))$data['created_by']=absint($post['created_by']??0);if($type==='order'&&$existing&&!isset($post['parent_id']))$data['parent_id']=(int)$existing->parent_id;
   $meta=$existing?(json_decode((string)$existing->meta,true)?:[]):[];if(!is_array($meta))$meta=[];if($type==='quotation'){if($existing)$meta['quotation_edit_date']=current_time('Y-m-d');$meta['quotation_notes']=sanitize_textarea_field($post['quotation_notes']??'');}if($type==='job'){$first_order_id=0;foreach($lines as$_jl){$oid=absint($_jl['order_id']??0);if($oid){$first_order_id=$oid;break;}}$data['parent_id']=$first_order_id;if($first_order_id){$order_row=$wpdb->get_row($wpdb->prepare("SELECT customer_id FROM {$this->t('records')} WHERE id=%d AND module='orders'",$first_order_id));if($order_row)$data['customer_id']=(int)$order_row->customer_id;}$data['assigned_to']=absint($post['assigned_to']??0);}
-  foreach($schema as$k=>$f){if(in_array($k,$direct,true)||$k==='line_items'||$k==='name'||($type==='user'&&$k==='password'))continue;if(in_array(($f[1]??''),['image-upload','document-upload'],true))continue;$meta[$k]=isset($post[$k])?(is_array($post[$k])?array_map('sanitize_text_field',$post[$k]):sanitize_textarea_field($post[$k])):'';}if($type==='user'){$new_password=(string)($post['password']??'');if(!$existing&&trim($new_password)==='')$user_form_error('Password is required.');$role=(string)($post['role_id']??'');if(!in_array($role,['Admin','Employee'],true))$user_form_error('User Role is required.');$meta['role_id']=$role;if(trim($new_password)!==''){$meta['password_hash']=wp_hash_password($new_password);}$valid_views=array_keys($this->permission_views());$requested=array_map('sanitize_key',(array)($post['allowed_views']??[]));$meta['allowed_views']=array_values(array_intersect($valid_views,$requested));}
+  foreach($schema as$k=>$f){if(in_array($k,$direct,true)||$k==='line_items'||$k==='name'||($type==='user'&&$k==='password'))continue;if(in_array(($f[1]??''),['image-upload','document-upload'],true))continue;$meta[$k]=isset($post[$k])?(is_array($post[$k])?array_map('sanitize_text_field',$post[$k]):sanitize_textarea_field($post[$k])):'';}if($type==='user'){$new_password=(string)($post['password']??'');if(!$existing&&trim($new_password)==='')$user_form_error('Password is required.');$role=(string)($post['role_id']??'');if(!in_array($role,['Admin','Employee'],true))$user_form_error('User Role is required.');$meta['role_id']=$role;if(trim((string)($meta['email']??''))===''&&$wpdb->get_var($wpdb->prepare("SELECT id FROM {$this->t('records')} WHERE module='master' AND record_type IN ('user','users') AND status='Active' AND LOWER(TRIM(title))=LOWER(%s) AND id<>%d LIMIT 1",trim(sanitize_text_field($post['name']??'')),$id)))$user_form_error('Another user has the same name. Change the name or enter an Email, so that both can log in.');if(trim($new_password)!==''){$meta['password_hash']=wp_hash_password($new_password);}$valid_views=array_keys($this->permission_views());$requested=array_map('sanitize_key',(array)($post['allowed_views']??[]));$meta['allowed_views']=array_values(array_intersect($valid_views,$requested));}
   if($type==='user'){
    require_once ABSPATH.'wp-admin/includes/file.php';
    require_once ABSPATH.'wp-admin/includes/media.php';
@@ -1139,8 +1139,24 @@ function line_row($i,$x,$items){
  function user_display_name($user_id){$user=$user_id?get_userdata($user_id):null;return$user?$user->display_name:'';}
  function task_user_display_name($id){global$wpdb;$id=absint($id);if(!$id)return'';static $cache=[];if(isset($cache[$id]))return$cache[$id];return$cache[$id]=$this->task_user_display_name_uncached($id);}
  function task_user_display_name_uncached($id){global$wpdb;$id=absint($id);if(!$id)return'';$aliases=$this->master_aliases('user');$ph=implode(',',array_fill(0,count($aliases),'%s'));$args=array_merge([$id],$aliases);$name=$wpdb->get_var($wpdb->prepare("SELECT title FROM {$this->t('records')} WHERE id=%d AND module='master' AND record_type IN ($ph) LIMIT 1",$args));return$name?:$this->user_display_name($id);}
- function current_master_user_id(){global$wpdb;$wp=wp_get_current_user();if(!$wp||!$wp->user_email)return 0;$aliases=$this->master_aliases('user');$ph=implode(',',array_fill(0,count($aliases),'%s'));$rows=$wpdb->get_results($wpdb->prepare("SELECT id,meta FROM {$this->t('records')} WHERE module='master' AND record_type IN ($ph) AND status<>'Inactive'",$aliases));foreach($rows as$r){$m=json_decode($r->meta,true);if(is_array($m)&&isset($m['email'])&&strcasecmp(trim((string)$m['email']),trim($wp->user_email))===0)return (int)$r->id;}return 0;}
- function current_task_user_ids(){global$wpdb;$ids=[get_current_user_id()];$wp=wp_get_current_user();if($wp&&$wp->user_email){$aliases=$this->master_aliases('user');$ph=implode(',',array_fill(0,count($aliases),'%s'));$rows=$wpdb->get_results($wpdb->prepare("SELECT id,meta FROM {$this->t('records')} WHERE module='master' AND record_type IN ($ph)",$aliases));foreach($rows as$r){$m=json_decode($r->meta,true);if(is_array($m)&&isset($m['email'])&&strcasecmp(trim((string)$m['email']),trim($wp->user_email))===0)$ids[]=(int)$r->id;}}return array_values(array_unique(array_filter(array_map('absint',$ids))));}
+ /** ERP user (without an email) that this login was linked to when signing in. */
+ function linked_master_user_id($wp_user_id){
+  global$wpdb;$mid=absint(get_user_meta((int)$wp_user_id,'bsoerp_master_user_id',true));if(!$mid)return 0;
+  $r=$wpdb->get_row($wpdb->prepare("SELECT id,meta FROM {$this->t('records')} WHERE id=%d AND module='master' AND record_type IN ('user','users') AND status<>'Inactive'",$mid));if(!$r)return 0;
+  $m=json_decode((string)$r->meta,true);return trim((string)(is_array($m)?($m['email']??''):''))===''?(int)$r->id:0;
+ }
+ function master_user_id_by_email($email){
+  global$wpdb;$email=trim((string)$email);if($email==='')return 0;
+  foreach($wpdb->get_results("SELECT id,meta FROM {$this->t('records')} WHERE module='master' AND record_type IN ('user','users') AND status<>'Inactive'")as$r){$m=json_decode((string)$r->meta,true);if(is_array($m)&&strcasecmp(trim((string)($m['email']??'')),$email)===0)return(int)$r->id;}
+  return 0;
+ }
+ /** Existing login of an ERP user without an email. Skips a login whose email now belongs to another ERP user. */
+ function wp_user_for_master($master_id){
+  foreach(get_users(['meta_key'=>'bsoerp_master_user_id','meta_value'=>(string)(int)$master_id,'orderby'=>'ID','order'=>'ASC'])as$u)if(!$this->master_user_id_by_email($u->user_email))return$u;
+  return false;
+ }
+ function current_master_user_id(){$wp=wp_get_current_user();if(!$wp||!$wp->exists())return 0;return$this->master_user_id_by_email($wp->user_email)?:$this->linked_master_user_id($wp->ID);}
+ function current_task_user_ids(){global$wpdb;$ids=[get_current_user_id()];$wp=wp_get_current_user();if($wp&&$wp->user_email){$aliases=$this->master_aliases('user');$ph=implode(',',array_fill(0,count($aliases),'%s'));$rows=$wpdb->get_results($wpdb->prepare("SELECT id,meta FROM {$this->t('records')} WHERE module='master' AND record_type IN ($ph)",$aliases));foreach($rows as$r){$m=json_decode($r->meta,true);if(is_array($m)&&isset($m['email'])&&strcasecmp(trim((string)$m['email']),trim($wp->user_email))===0)$ids[]=(int)$r->id;}}$ids[]=$this->current_master_user_id();return array_values(array_unique(array_filter(array_map('absint',$ids))));}
  function list_slug($m,$t){$map=['tasks'=>'tasks-master','leads'=>'leads-in-progress','recce'=>'recce-in-progress','designs'=>'designs-in-progress','quotations'=>'quotation-master','orders'=>'orders-in-progress','installation'=>'pending-installation','production'=>'work-orders-in-progress','deliveries'=>'delivery-challans','purchase-orders'=>'po-in-progress','grn'=>'grn-items'];if($m==='master'){$mm=['customer'=>'customers','customer-category'=>'customer-categories','industry'=>'industries','item'=>'items','item-category'=>'item-categories','job-type'=>'work-order-types','user'=>'users','user-role'=>'user-roles','user-designation'=>'user-designations','user-document-type'=>'user-document-types','machine'=>'machines','machine-type'=>'machine-types','department'=>'departments','supplier'=>'suppliers','vendor'=>'vendors','transporter-courier'=>'transporters-courier','vehicle'=>'vehicles','signage-type'=>'signage-types','lead-source'=>'lead-sources','lead-category'=>'lead-categories','lead-category'=>'lead-categories'];return$mm[$this->master_record_type($t)]??'dashboard';}return$map[$m]??'dashboard';}
  function filters($v){$status='';if(strpos($v,'in-progress')!==false)$status='In Progress';elseif(strpos($v,'completed')!==false)$status='Completed';elseif(strpos($v,'canceled')!==false)$status='Canceled';elseif($v==='pending-checking')$status='Pending Checking';elseif(strpos($v,'pending-approval')!==false)$status='Pending Approval';elseif(strpos($v,'partly-completed')!==false)$status='Partly Completed';elseif(strpos($v,'delivered')!==false)$status='Delivered';return$status;}
  function task_listing($v){
