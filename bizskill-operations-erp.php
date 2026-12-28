@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BizSkill Operations ERP
  * Description: Complete operations ERP for masters, tasks, enquiries, recce, designs, quotations, orders, production, deliveries, purchase orders and GRN.
- * Version: 2.10.156
+ * Version: 2.10.157
  * Update URI: https://github.com/bizskill17/printandsign
  * Author: BizSkill
  * Text Domain: bizskill-operations-erp
@@ -38,7 +38,7 @@ final class BSOERP_Complete {
  use BSOERP_Dashboard;
  use BSOERP_Sqft;
  use BSOERP_Performance;
- const VERSION='2.10.156'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
+ const VERSION='2.10.157'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
  private static $i; private $current_type=''; private $current_record_id=0;
  static function instance(){ return self::$i ?: (self::$i=new self()); }
  function __construct(){
@@ -2794,7 +2794,7 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
  function daily_activity_save_public_pdf($date){$up=wp_upload_dir();if(!empty($up['error']))return new WP_Error('upload_dir',$up['error']);$dir=trailingslashit($up['basedir']).'bizskill-daily-activity';$url=trailingslashit($up['baseurl']).'bizskill-daily-activity';if(!wp_mkdir_p($dir))return new WP_Error('mkdir','Unable to create Daily Activity report folder.');$pdf=$this->daily_activity_report_pdf_bytes($date,$date,0);$filename='Daily-Activity-Report-'.date('d-m-Y',strtotime($date)).'.pdf';$path=trailingslashit($dir).$filename;if(file_put_contents($path,$pdf)===false)return new WP_Error('write','Unable to save Daily Activity PDF.');$cache_buster=time();return['path'=>$path,'url'=>trailingslashit($url).rawurlencode($filename).'?v='.$cache_buster,'filename'=>$filename];}
  function whatsapp_send_document_template($event_key,$mobile,$document_url,$filename,$vars=[]){$o=get_option('bsoerp_whatsapp_meta',[]);if(!is_array($o)||empty($o['enabled'])){$this->whatsapp_log_result($event_key,$mobile,false,'Meta / WhatsApp Business is disabled.');return false;}$phone_id=trim((string)($o['phone_number_id']??''));$token=trim((string)($o['access_token']??''));if($phone_id===''||$token===''){$this->whatsapp_log_result($event_key,$mobile,false,'Phone Number ID or Access Token is missing.');return false;}$t=$this->whatsapp_template_config($event_key);if(!$t||empty($t['active'])){$this->whatsapp_log_result($event_key,$mobile,false,'Daily Activity Report template is inactive or unavailable.');return false;}$to=$this->whatsapp_normalize_mobile($mobile);if(strlen($to)<11){$this->whatsapp_log_result($event_key,$to,false,'Recipient mobile number is missing or invalid.');return false;}$body=(string)($t['body']??'');$names=[];if(preg_match_all('/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/',$body,$mm))foreach($mm[1]as$n)if(!in_array($n,$names,true))$names[]=$n;$parameters=[];foreach($names as$n)$parameters[]=['type'=>'text','parameter_name'=>$n,'text'=>$this->whatsapp_value($vars[$n]??'')];$components=[['type'=>'header','parameters'=>[['type'=>'document','document'=>['link'=>$document_url,'filename'=>$filename]]]],['type'=>'body','parameters'=>$parameters]];$payload=['messaging_product'=>'whatsapp','to'=>$to,'type'=>'template','template'=>['name'=>$t['code'],'language'=>['code'=>'en'],'components'=>$components]];$api_version=trim((string)($o['api_version']??'v23.0'));if(!preg_match('/^v\d+\.\d+$/',$api_version))$api_version='v23.0';$endpoint='https://graph.facebook.com/'.$api_version.'/'.rawurlencode($phone_id).'/messages';$res=wp_remote_post($endpoint,['timeout'=>30,'headers'=>['Authorization'=>'Bearer '.$token,'Content-Type'=>'application/json','Accept'=>'application/json'],'body'=>wp_json_encode($payload,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),'data_format'=>'body']);if(is_wp_error($res)){$this->whatsapp_log_result($event_key,$to,false,$res->get_error_message());return false;}$code=(int)wp_remote_retrieve_response_code($res);$raw=(string)wp_remote_retrieve_body($res);$json=json_decode($raw,true);$mid=(string)($json['messages'][0]['id']??'');if($code>=200&&$code<300&&$mid!==''){$this->whatsapp_log_result($event_key,$to,true,'Daily Activity PDF accepted by Meta.',$code,$mid,'','','',$raw);return true;}$error=$json['error']??[];$err=(string)($error['message']??($raw?:'Meta rejected the Daily Activity PDF.'));$this->whatsapp_log_result($event_key,$to,false,$err,$code,$mid,(string)($error['code']??''),(string)($error['error_subcode']??''),(string)($error['fbtrace_id']??''),$raw);return false;}
  function test_daily_activity_pdf(){
-  if(!current_user_can('bsoerp_manage'))wp_die('Access denied');
+  if(!$this->can_save_settings())wp_die('Access denied');
   if(!wp_verify_nonce($_GET['_wpnonce']??'','bsoerp_test_daily_activity_pdf'))wp_die('Invalid request');
   $s=get_option('bsoerp_settings',[]);if(!is_array($s))$s=[];
   $number=trim((string)($s['daily_activity_report_number']??''));
@@ -3108,8 +3108,14 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
    echo'<tr><td><strong>'.esc_html($label).'</strong></td><td><div class="uf-checks">';foreach($des as$o)echo'<label class="uf-check"><input type="checkbox" name="uf['.$fk.'][designations][]" value="'.(int)$o->id.'" '.checked(in_array((int)$o->id,$sd,true),true,false).'> '.esc_html($o->title).'</label>';if(!$des)echo'<em>No designations in master</em>';echo'</div></td><td><div class="uf-checks">';foreach($dep as$o)echo'<label class="uf-check"><input type="checkbox" name="uf['.$fk.'][departments][]" value="'.(int)$o->id.'" '.checked(in_array((int)$o->id,$sp,true),true,false).'> '.esc_html($o->title).'</label>';if(!$dep)echo'<em>No departments in master</em>';echo'</div></td></tr>';}
   echo'</tbody></table></div><input type="hidden" name="uf_present" value="1"><style>.dropdown-filter-table td{vertical-align:top}.uf-checks{display:flex;flex-wrap:wrap;gap:6px 14px}.uf-check{display:inline-flex!important;align-items:center;gap:5px;font-weight:400;white-space:nowrap}.uf-check input{width:auto!important;min-height:0!important;height:auto!important}</style></section>';
  }
+ /* Admins, and staff who have Settings ticked in their user permissions. Users without saved permissions are not included. */
+ function can_save_settings(){
+  if(current_user_can('bsoerp_manage'))return true;if(!current_user_can('bsoerp_access'))return false;
+  $allowed=$this->master_user_permissions();return is_array($allowed)&&in_array('settings',$allowed,true);
+ }
  function save_settings(){
-  if(!current_user_can('bsoerp_manage')||!wp_verify_nonce($_POST['nonce']??'','bsoerp_settings'))wp_die('Invalid');
+  if(!$this->can_save_settings())wp_die('You do not have permission to change Settings. Ask the admin to tick Settings in your user permissions.','Settings',['response'=>403,'back_link'=>true]);
+  if(!wp_verify_nonce($_POST['nonce']??'','bsoerp_settings'))wp_die('This page was open for too long, so the changes were not saved. Go back, refresh the page and save again.','Settings',['response'=>403,'back_link'=>true]);
   $s=get_option('bsoerp_settings',[]);if(!is_array($s))$s=[];
   $s['company']=sanitize_text_field(wp_unslash($_POST['company']??'BizSkill'));
   $s['company_phone']=sanitize_text_field(wp_unslash($_POST['company_phone']??''));

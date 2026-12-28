@@ -1,3 +1,4 @@
+* v2.10.157: Settings: staff with Settings ticked in their user permissions can now save (it showed "Invalid"). Clear message when someone has no permission or the page was open too long.
 * v2.10.156: Faster Dashboard, Designs, Recce, Add Delivery and Delivered Orders pages: repeated database lookups are now done once per page.
 * v2.10.155: Quotation and Order: with UOM Sqft, Total Sq ft = Length x Height x Qty and Amount = Total Sq ft x Rate; Total Sq ft column in forms, lists, PDFs and Excel. Qty can be cleared and retyped.
 * v2.10.154: New dashboard: filters and search, Pending Work Overview, Complaints/Repairs, Installations Pending, Delivery Need to Track, Overdue Work Alert and Today's Work Overview. Delivered Orders: Received by Customer tick for Courier/Post deliveries.
