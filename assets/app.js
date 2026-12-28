@@ -72,11 +72,18 @@ jQuery(function($){
   $(document).on('click','.cancel-quotation',function(e){e.preventDefault();var href=$(this).attr('href');if(!href)return;$('.erp-confirm-modal').remove();var $modal=$('<div class="erp-confirm-modal" role="dialog" aria-modal="true"><div class="erp-confirm-dialog"><h2>Cancel Quotation?</h2><p>The quotation and its item history will be retained with Canceled status.</p><div class="erp-confirm-actions"><button type="button" class="btn erp-confirm-cancel">Back</button><a class="btn primary erp-confirm-delete" href="'+href+'">Cancel Quotation</a></div></div></div>');$('body').append($modal);$modal.on('click',function(event){if(event.target===this)$modal.remove();});$modal.find('.erp-confirm-cancel').on('click',function(){$modal.remove();});});
   $(document).on('click','.delete',function(e){e.preventDefault();var href=$(this).attr('href');if(!href)return;$('.erp-confirm-modal').remove();var $modal=$('<div class="erp-confirm-modal" role="dialog" aria-modal="true"><div class="erp-confirm-dialog"><h2>Delete record?</h2><p>This record will be permanently deleted and cannot be recovered.</p><div class="erp-confirm-actions"><button type="button" class="btn erp-confirm-cancel">Cancel</button><a class="btn primary erp-confirm-delete" href="'+href+'">Delete</a></div></div></div>');$('body').append($modal);$modal.on('click',function(event){if(event.target===this)$modal.remove();});$modal.find('.erp-confirm-cancel').on('click',function(){$modal.remove();});});
   function calcQuotationRow($r){
-    // v2.10.151: Size = Length × Height (information only). Qty = number of pieces, always editable. Amount = Qty × Rate.
-    var $len=$r.find('.quote-length'),$height=$r.find('.quote-height'),$size=$r.find('.quote-size'),$qty=$r.find('.quote-qty');
-    if($len.length&&$height.length&&$size.length){var lv=$.trim($len.val()),hv=$.trim($height.val());if(lv!==''&&hv!==''){var sz=(parseFloat(lv)||0)*(parseFloat(hv)||0);$size.val(sz.toFixed(3).replace(/\.?0+$/,''));if($.trim($qty.val())==='')$qty.val('1');}else{$size.val('');}$qty.prop('readonly',false).removeClass('erp-readonly');}
+    // v2.10.155: with UOM Sqft and both sizes, Total Sq ft = Length × Height × Qty and Amount = Total Sq ft × Rate. Otherwise Amount = Qty × Rate.
+    var $size=$r.find('.quote-size'),lv=$.trim($r.find('.quote-length,.order-size-l').val()||''),hv=$.trim($r.find('.quote-height,.order-size-b').val()||''),area=Math.max(0,parseFloat(lv)||0)*Math.max(0,parseFloat(hv)||0),sized=lv!==''&&hv!=='';
+    if($size.length)$size.val(sized?area.toFixed(3).replace(/\.?0+$/,''):'');
     var q=parseFloat($r.find('.qty').val())||0, rate=parseFloat($r.find('.rate').val())||0;
-    var base=q*rate, dp=Math.max(0,Math.min(100,parseFloat($r.find('.discount-percent').val())||0));
+    var uom=String($r.find('.quotation-uom-select').val()||'').toLowerCase().replace(/[^a-z]/g,''),unit=$r.find('.size-unit-select').val()||'Feet',$sq=$r.find('.total-sqft');
+    var base=q*rate;
+    if(sized&&['sqft','sqfts','sft','sqfeet','sqfoot','squarefeet','squarefoot','squareft'].indexOf(uom)>=0){
+      var sq=Math.round(area*Math.max(0,q)/(unit==='Inch'?144:unit==='CM'?929.0304:1)*1000+1e-7)/1000;
+      base=Math.round(sq*rate*100+1e-7)/100;$sq.val(sq.toFixed(3).replace(/\.?0+$/,''));
+    }else $sq.val('');
+    $r.data('lineBase',base);
+    var dp=Math.max(0,Math.min(100,parseFloat($r.find('.discount-percent').val())||0));
     var discount=base*dp/100, taxable=Math.max(0,base-discount);
     var gp=Math.max(0,parseFloat($r.find('.gst-percent').val())||0), gst=taxable*gp/100, total=taxable+gst;
     $r.find('.discount-amount').val(discount.toFixed(2));
@@ -85,7 +92,7 @@ jQuery(function($){
   }
   function calcQuotationTotals(){
     var base=0,gst=0,discount=0,total=0;
-    $('.quotation-line-row').each(function(){var $r=$(this);var q=parseFloat($r.find('.qty').val())||0,rate=parseFloat($r.find('.rate').val())||0;base+=q*rate;gst+=parseFloat($r.find('.gst-amount').val())||0;discount+=parseFloat($r.find('.discount-amount').val())||0;total+=parseFloat($r.find('.quote-line-amount').val())||0;});
+    $('.quotation-line-row').each(function(){var $r=$(this);base+=$r.data('lineBase')||0;gst+=parseFloat($r.find('.gst-amount').val())||0;discount+=parseFloat($r.find('.discount-amount').val())||0;total+=parseFloat($r.find('.quote-line-amount').val())||0;});
     var roundOff=parseFloat($('[name="quotation_round_off"]').val())||0;
     $('[name="quotation_subtotal"]').val(base.toFixed(2));
     $('[name="quotation_gst"]').val(gst.toFixed(2));
@@ -118,7 +125,15 @@ jQuery(function($){
     if(p+rej>q && q>=0){$r.addClass('qty-error')}else{$r.removeClass('qty-error')}
     if($r.hasClass('purchase-order-line-row'))calcPurchaseOrderTotal();
   }
-  $(document).on('input','.qty,.rate,.processed-qty,.rejected-qty,.gst-percent,.discount-percent,.quote-length,.quote-height',function(){calc($(this).closest('tr'))});
+  $(document).on('input','.qty,.rate,.processed-qty,.rejected-qty,.gst-percent,.discount-percent',function(){calc($(this).closest('tr'))});
+  // The first Qty is suggested as 1 when a size is entered; after that Qty is never filled automatically.
+  $(document).on('input','.quote-qty',function(){$(this).data('typed',true);});
+  $(document).on('input','.quote-length,.quote-height,.order-size-l,.order-size-b',function(){
+    var $r=$(this).closest('tr'),$q=$r.find('.quote-qty');
+    if(!$q.data('typed')&&$.trim($q.val())===''&&$.trim($r.find('.quote-length,.order-size-l').val())!==''&&$.trim($r.find('.quote-height,.order-size-b').val())!=='')$q.val('1');
+    calc($r);
+  });
+  $(document).on('change','.quotation-uom-select,.size-unit-select',function(){calc($(this).closest('tr'));});
   $(document).on('input','[name="quotation_round_off"]',calcQuotationTotals);
   function applyItemDefaults($select){
     var $s=$($select),$r=$s.closest('tr.quotation-line-row'),$o=$s.find('option:selected');if(!$r.length||!$o.length)return;
