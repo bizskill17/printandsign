@@ -1,3 +1,4 @@
+* v2.10.158: Quotation PDF: darker, thicker table borders so they show on every computer and printer.
 * v2.10.157: Settings: staff with Settings ticked in their user permissions can now save (it showed "Invalid"). Clear message when someone has no permission or the page was open too long.
 * v2.10.156: Faster Dashboard, Designs, Recce, Add Delivery and Delivered Orders pages: repeated database lookups are now done once per page.
 * v2.10.155: Quotation and Order: with UOM Sqft, Total Sq ft = Length x Height x Qty and Amount = Total Sq ft x Rate; Total Sq ft column in forms, lists, PDFs and Excel. Qty can be cleared and retyped.

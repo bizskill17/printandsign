@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BizSkill Operations ERP
  * Description: Complete operations ERP for masters, tasks, enquiries, recce, designs, quotations, orders, production, deliveries, purchase orders and GRN.
- * Version: 2.10.157
+ * Version: 2.10.158
  * Update URI: https://github.com/bizskill17/printandsign
  * Author: BizSkill
  * Text Domain: bizskill-operations-erp
@@ -38,7 +38,7 @@ final class BSOERP_Complete {
  use BSOERP_Dashboard;
  use BSOERP_Sqft;
  use BSOERP_Performance;
- const VERSION='2.10.157'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
+ const VERSION='2.10.158'; const PAGES='bsoerp_pages_v2'; const NONCE='bsoerp_v2_nonce';
  private static $i; private $current_type=''; private $current_record_id=0;
  static function instance(){ return self::$i ?: (self::$i=new self()); }
  function __construct(){
@@ -2123,13 +2123,13 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
     }
     $this_row_h=max($row_h,8+($max_lines*10));
     $row_y=$ry-$this_row_h;
-    $c.="0.58 G 0.8 w $x $ry m ".($x+$table_w)." $ry l S\n";
     $c.="0.985 g $x $row_y $table_w $this_row_h re f\n";
+    $c.="0.25 G 0.7 w $x $ry m ".($x+$table_w)." $ry l S\n";
     $c.="0 g\n";
 
     $cx=$x;
     foreach($cols as$ci=>$cw){
-     $c.="0.72 G 0.5 w $cx $row_y m $cx ".($row_y+$this_row_h)." l S\n";
+     $c.="0.25 G 0.7 w $cx $row_y m $cx ".($row_y+$this_row_h)." l S\n";
      $lines_here=$cell_lines[$ci]??[''];
      $line_count=count($lines_here);$line_step=10;
      $text_block_h=$line_count*$line_step;
@@ -2146,8 +2146,8 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
      }
      $cx+=$cw;
     }
-    $c.="0.72 G 0.5 w ".($x+$table_w)." $row_y m ".($x+$table_w)." ".($row_y+$this_row_h)." l S\n";
-    $c.="0.62 G 0.8 w $x $row_y m ".($x+$table_w)." $row_y l S\n";
+    $c.="0.25 G 0.7 w ".($x+$table_w)." $row_y m ".($x+$table_w)." ".($row_y+$this_row_h)." l S\n";
+    $c.="0.25 G 0.7 w $x $row_y m ".($x+$table_w)." $row_y l S\n";
     $ry=$row_y;
    }
 
@@ -2163,7 +2163,7 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
     $sum_y-=$row_h2;
     if($sr[2])$c.="0.20 g $sum_x $sum_y $sum_w $row_h2 re f\n";
     else $c.="0.94 g $sum_x $sum_y $sum_w $row_h2 re f\n";
-    $c.="0.70 G 0.5 w $sum_x $sum_y $sum_w $row_h2 re S\n";
+    $c.="0.25 G 0.7 w $sum_x $sum_y $sum_w $row_h2 re S\n";
     $c.=($sr[2]?"1 1 1 rg\n":"0 g\n");
     $label_font=$sr[2]?8.2:7.2;$label_text=$sr[0];
     // fixed 3-part layout: label | colon | value. Values are always single-line.
@@ -2172,7 +2172,7 @@ if(!in_array($type,$allowed,true))wp_send_json_error(['message'=>'This master ca
     $divider_x=$sum_x+49;
     $c.=$txt('F2',$label_font,$label_x,$sum_y+8,$label_text);
     $c.=$txt('F2',$label_font,$colon_x,$sum_y+8,':');
-    $c.="0.70 G 0.5 w $divider_x $sum_y m $divider_x ".($sum_y+$row_h2)." l S\n";
+    $c.="0.25 G 0.7 w $divider_x $sum_y m $divider_x ".($sum_y+$row_h2)." l S\n";
     $value_text=$sr[1];
     $value_right=$sum_x+$sum_w-4;
     $value_font=8.0;
